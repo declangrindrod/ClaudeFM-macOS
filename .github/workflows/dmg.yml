@@ -33,6 +33,32 @@ jobs:
           build/venv/bin/pip show dmgbuild | head -2
           build/venv/bin/dmgbuild -s dmg-settings.py "Claude FM" ClaudeFM.dmg
 
+      - name: Check the DMG in Finder
+        continue-on-error: true
+        run: |
+          mkdir -p check
+          hdiutil attach ClaudeFM.dmg
+          ls -la "/Volumes/Claude FM"
+          build/venv/bin/python - <<'PY'
+          from ds_store import DSStore
+          from mac_alias import Alias
+          with DSStore.open("/Volumes/Claude FM/.DS_Store", "r") as d:
+              for e in d:
+                  print(e.filename, e.code, e.type, repr(e.value)[:160])
+              icvp = d["."]["icvp"]
+              print(Alias.from_bytes(icvp["backgroundImageAlias"]))
+          PY
+          open "/Volumes/Claude FM"
+          sleep 8
+          screencapture -x check/finder.png || echo "screenshot failed"
+          hdiutil detach "/Volumes/Claude FM" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-check
+          path: check
+          if-no-files-found: warn
+
       - name: Publish to the Latest release
         env:
           GH_TOKEN: ${{ github.token }}
