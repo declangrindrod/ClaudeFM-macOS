@@ -1,10 +1,10 @@
-# Layout of the ClaudeFM.dmg window, read by dmgbuild (see .github/workflows/dmg.yml).
-app = "dist/ClaudeFM.app"
+# Layout of the StreamFM.dmg window, read by dmgbuild (see .github/workflows/dmg.yml).
+app = "dist/StreamFM.app"
 
 files = [app]
 symlinks = {"Applications": "/Applications"}
 icon = app + "/Contents/Resources/AppIcon.icns"   # icon of the mounted disk
-hide_extensions = ["ClaudeFM.app"]
+hide_extensions = ["StreamFM.app"]
 
 format = defines.get("format", "UDZO")
 background = defines.get("background", "build/background.tiff")   # art/background.png plus its @2x version
@@ -20,6 +20,6 @@ show_sidebar = False
 icon_size = 150
 text_size = 14
 icon_locations = {
-    "ClaudeFM.app": (170, 196),
+    "StreamFM.app": (170, 196),
     "Applications": (490, 196),
 }

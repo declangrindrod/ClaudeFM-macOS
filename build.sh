@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds ClaudeFM.app into /Applications (or the folder given as the first argument): a menu bar app that plays the Claude FM YouTube live music stream, sound only.
+# Builds StreamFM.app into /Applications (or the folder given as the first argument): a menu bar app that plays 24/7 YouTube music streams, sound only. Claude FM is the default station.
 # Click the menu bar icon to play or pause. Right click (or Control click) for more options.
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.1.0"
+APP_VERSION="2.2.0"
 VIDEO_ID="tRsQsTMvPNg"
-APP_NAME="ClaudeFM"
+APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -27,7 +27,7 @@ import Cocoa
 import WebKit
 import ServiceManagement
 
-let repo = "declangrindrod/ClaudeFM-macOS"
+let repo = "declangrindrod/StreamFM-macOS"
 let stationsURL = URL(string: "https://raw.githubusercontent.com/\(repo)/main/stations.json")!
 let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!
 let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         set { UserDefaults.standard.set(newValue, forKey: "stationKey") }
     }
     var currentStation: Station? { stations.first { $0.key == stationKey } }
-    var stationName: String { stationKey == "custom" ? "Custom stream" : (currentStation?.name ?? "Claude FM") }
+    var stationName: String { stationKey == "custom" ? "Custom stream" : (currentStation?.name ?? "StreamFM") }
     var videoID: String {
         if stationKey == "custom" { return UserDefaults.standard.string(forKey: "videoID") ?? defaultVideoID }
         return currentStation?.id ?? defaultVideoID
@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func updateTooltip() {
-        statusItem?.button?.toolTip = "Claude FM: \(stationName). Click to play or pause, right click for options"
+        statusItem?.button?.toolTip = "StreamFM: \(stationName). Click to play or pause, right click for options"
     }
 
     /// YouTube could not play the station: it may have ended or moved.
@@ -205,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     let alert = NSAlert()
                     alert.messageText = reached ? "You're up to date" : "Couldn't check for updates"
                     alert.informativeText = reached
-                        ? "Claude FM \(mine) is the latest version."
+                        ? "StreamFM \(mine) is the latest version."
                         : "GitHub could not be reached. Check your internet connection and try again."
                     NSApp.activate(ignoringOtherApps: true)
                     alert.runModal()
@@ -216,8 +216,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func offerUpdate(_ update: Update) {
         let alert = NSAlert()
-        alert.messageText = "Claude FM \(update.version) is available"
-        alert.informativeText = "You have version \(appVersion). Install the new version now? Claude FM will close and reopen in a few seconds."
+        alert.messageText = "StreamFM \(update.version) is available"
+        alert.informativeText = "You have version \(appVersion). Install the new version now? StreamFM will close and reopen in a few seconds."
         alert.addButton(withTitle: "Install Update")
         alert.addButton(withTitle: "Later")
         alert.addButton(withTitle: "Skip This Version")
@@ -236,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         isUpdating = true
         URLSession.shared.downloadTask(with: update.dmg) { file, response, _ in
             let fm = FileManager.default
-            let dmg = fm.temporaryDirectory.appendingPathComponent("ClaudeFM-\(update.version).dmg")
+            let dmg = fm.temporaryDirectory.appendingPathComponent("StreamFM-\(update.version).dmg")
             guard let file = file, (response as? HTTPURLResponse)?.statusCode == 200 else {
                 DispatchQueue.main.async { self.updateFailed("The download did not finish.") }
                 return
@@ -247,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 return
             }
 
-            let stage = fm.temporaryDirectory.appendingPathComponent("ClaudeFM-update-\(UUID().uuidString)")
+            let stage = fm.temporaryDirectory.appendingPathComponent("StreamFM-update-\(UUID().uuidString)")
             try? fm.createDirectory(at: stage, withIntermediateDirectories: true)
             let unpack = Process()
             unpack.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -255,13 +255,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 set -e
                 MNT="$(mktemp -d)"
                 hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$0" >/dev/null
-                ditto "$MNT/ClaudeFM.app" "$1/ClaudeFM.app"
+                ditto "$MNT/StreamFM.app" "$1/StreamFM.app"
                 hdiutil detach "$MNT" >/dev/null 2>&1 || hdiutil detach -force "$MNT" >/dev/null 2>&1 || true
                 rm -f "$0"
                 """, dmg.path, stage.path]
             try? unpack.run()
             unpack.waitUntilExit()
-            let newApp = stage.appendingPathComponent("ClaudeFM.app/Contents/MacOS/ClaudeFM")
+            let newApp = stage.appendingPathComponent("StreamFM.app/Contents/MacOS/StreamFM")
             guard unpack.terminationStatus == 0, fm.fileExists(atPath: newApp.path) else {
                 DispatchQueue.main.async { self.updateFailed("The new version could not be unpacked.") }
                 return
@@ -270,15 +270,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             DispatchQueue.main.async {
                 let current = self.originalBundleURL()
                 let inPlace = !current.path.hasPrefix("/Volumes/") && !current.path.contains("/AppTranslocation/")
-                let destination = inPlace ? current.path : "/Applications/ClaudeFM.app"
+                let destination = inPlace ? current.path : "/Applications/StreamFM.app"
                 let swap = Process()
                 swap.executableURL = URL(fileURLWithPath: "/bin/sh")
                 swap.arguments = ["-c", """
                     while kill -0 "$2" 2>/dev/null; do sleep 0.2; done
                     case "$1" in *.app) ;; *) exit 1 ;; esac
                     rm -rf "$1"
-                    mv "$0/ClaudeFM.app" "$1"
-                    case "$0" in */ClaudeFM-update-*) rm -rf "$0" ;; esac
+                    mv "$0/StreamFM.app" "$1"
+                    case "$0" in */StreamFM-update-*) rm -rf "$0" ;; esac
                     open "$1"
                     """, stage.path, destination, String(ProcessInfo.processInfo.processIdentifier)]
                 do { try swap.run() } catch {
@@ -306,6 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildHiddenMainMenu()
         if offerMoveToApplications() { return }
+        migrateFromClaudeFM()
         loadStations()
 
         let config = WKWebViewConfiguration()
@@ -321,7 +322,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 270),
                           styleMask: [.titled, .closable],
                           backing: .buffered, defer: false)
-        window.title = "Click play to start Claude FM"
+        window.title = "Click play to start StreamFM"
         window.backgroundColor = .black
         window.isReleasedWhenClosed = false
         window.contentView = webView
@@ -344,6 +345,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             self.checkForUpdates(userInitiated: false)
             self.refreshStations()
         }
+    }
+
+    // MARK: Coming from Claude FM
+
+    /// This app used to be called ClaudeFM. On the first launch, copy its settings across
+    /// and offer to put the old app in the Bin so there are not two players in the menu bar.
+    func migrateFromClaudeFM() {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: "checkedForClaudeFM") { return }
+        defaults.set(true, forKey: "checkedForClaudeFM")
+
+        if let old = UserDefaults(suiteName: "com.claudefm.player") {
+            for key in ["stationKey", "videoID", "stationsJSON", "dontAskToMove"] where defaults.object(forKey: key) == nil {
+                if let value = old.object(forKey: key) { defaults.set(value, forKey: key) }
+            }
+        }
+
+        let fm = FileManager.default
+        let oldApps = ["/Applications/ClaudeFM.app", NSHomeDirectory() + "/Applications/ClaudeFM.app"]
+            .filter { fm.fileExists(atPath: $0) }
+        guard !oldApps.isEmpty else { return }
+
+        let alert = NSAlert()
+        alert.messageText = "Claude FM is now StreamFM"
+        alert.informativeText = "Your station and settings have come across. Move the old ClaudeFM app to the Bin?"
+        alert.addButton(withTitle: "Move to Bin")
+        alert.addButton(withTitle: "Keep It")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: "com.claudefm.player") { app.terminate() }
+        for path in oldApps { try? fm.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil) }
     }
 
     // MARK: Move to Applications
@@ -371,10 +404,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let fromDisk = current.path.hasPrefix("/Volumes/")
         let alert = NSAlert()
-        alert.messageText = "Move Claude FM to your Applications folder?"
+        alert.messageText = "Move StreamFM to your Applications folder?"
         alert.informativeText = fromDisk
-            ? "Claude FM is running from the disk image. Put it in Applications so it is there after you eject the disk."
-            : "Claude FM is running from \(current.deletingLastPathComponent().path). Apps belong in Applications, where Spotlight and Launchpad find them."
+            ? "StreamFM is running from the disk image. Put it in Applications so it is there after you eject the disk."
+            : "StreamFM is running from \(current.deletingLastPathComponent().path). Apps belong in Applications, where Spotlight and Launchpad find them."
         alert.addButton(withTitle: "Move to Applications")
         alert.addButton(withTitle: "Not Now")
         alert.showsSuppressionButton = true
@@ -392,8 +425,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             else { try fm.moveItem(at: current, to: destination) }
         } catch {
             let failed = NSAlert()
-            failed.messageText = "Could not move Claude FM"
-            failed.informativeText = "Drag Claude FM into Applications in Finder instead.\n\n\(error.localizedDescription)"
+            failed.messageText = "Could not move StreamFM"
+            failed.informativeText = "Drag StreamFM into Applications in Finder instead.\n\n\(error.localizedDescription)"
             failed.runModal()
             return false
         }
@@ -430,7 +463,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func updateIcon() {
         let name = isPlaying ? "waveform" : "radio"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: isPlaying ? "Claude FM playing" : "Claude FM paused")
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: isPlaying ? "StreamFM playing" : "StreamFM paused")
         image?.isTemplate = true
         statusItem.button?.image = image
     }
@@ -480,7 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let version = NSMenuItem(title: "Version \(appVersion)", action: nil, keyEquivalent: "")
         version.isEnabled = false
         menu.addItem(version)
-        menu.addItem(item("Quit Claude FM", #selector(quit), key: "q"))
+        menu.addItem(item("Quit StreamFM", #selector(quit), key: "q"))
         return menu
     }
 
@@ -525,7 +558,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         </script></body></html>
         """
         // YouTube asks embedding apps to identify themselves with an https origin.
-        webView.loadHTMLString(html, baseURL: URL(string: "https://com.claudefm.player"))
+        webView.loadHTMLString(html, baseURL: URL(string: "https://com.streamfm.player"))
     }
 
     @objc func togglePlay() { isPlaying || wantsToPlay ? pause() : play() }
@@ -564,7 +597,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             window.orderOut(nil)
             if activity == nil {
                 // Stops macOS from napping the app while music plays.
-                activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated], reason: "Playing Claude FM")
+                activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated], reason: "Playing StreamFM")
             }
         } else if let a = activity {
             ProcessInfo.processInfo.endActivity(a)
@@ -600,7 +633,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         } catch {
             let alert = NSAlert()
             alert.messageText = "Could not change Open at Login"
-            alert.informativeText = "Add Claude FM in System Settings, General, Login Items instead."
+            alert.informativeText = "Add StreamFM in System Settings, General, Login Items instead."
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }
@@ -686,9 +719,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>$APP_NAME</string>
-  <key>CFBundleDisplayName</key><string>Claude FM</string>
+  <key>CFBundleDisplayName</key><string>StreamFM</string>
   <key>CFBundleExecutable</key><string>$APP_NAME</string>
-  <key>CFBundleIdentifier</key><string>com.claudefm.player</string>
+  <key>CFBundleIdentifier</key><string>com.streamfm.player</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
   <key>CFBundleVersion</key><string>$APP_VERSION</string>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/banner.png" alt="Claude FM: music for thinking and building, in your menu bar" width="100%">
+  <img src="art/banner.png" alt="StreamFM: 24/7 music streams, in your menu bar" width="100%">
 </p>
 
 <p align="center">
@@ -11,13 +11,13 @@
 </p>
 
 <p align="center">
-  <b>A tiny menu bar app for the Mac that plays the Claude FM live music stream.</b><br>
+  <b>A tiny menu bar app for the Mac that plays 24/7 music streams, sound only.</b><br>
   No window, no Dock icon, no video. One click to play, one click to pause.<br>
-  <sub>Made for Claude FM, but it can play any 24/7 music stream on YouTube.</sub>
+  <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any 24/7 music stream on YouTube.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/declangrindrod/ClaudeFM-macOS/releases/latest/download/ClaudeFM.dmg"><b>⬇&nbsp;&nbsp;Download ClaudeFM.dmg</b></a>
+  <a href="https://github.com/declangrindrod/StreamFM-macOS/releases/latest/download/StreamFM.dmg"><b>⬇&nbsp;&nbsp;Download StreamFM.dmg</b></a>
 </p>
 
 <p align="center">
@@ -35,9 +35,9 @@
 | 🔴 **Always live** | Press play after a pause and it jumps to what is on the stream now, not where you left off. |
 | 🎧 **Sound only** | The video never shows, so it costs you nothing on screen. |
 | 🔁 **Reconnect** | If the stream stalls, reconnect from the menu without quitting. |
-| 📡 **Stations** | Claude FM plus well known 24/7 music streams in a Stations menu, kept up to date from this repository. |
+| 📡 **Stations** | Claude FM plus other well known 24/7 music streams in a Stations menu, kept up to date from this repository. |
 | 🎲 **Surprise me** | Picks a random station for you. |
-| 🔗 **Any 24/7 stream** | Made for Claude FM, but paste in any YouTube live music stream and the app plays that instead, and remembers it. |
+| 🔗 **Any 24/7 stream** | Paste in any YouTube live music stream and the app plays that instead, and remembers it. |
 | ⬆️ **Updates itself** | Checks for a new version once a day, and installs it with one click. |
 | 📂 **Moves itself into Applications** | Opened from the disk image or anywhere else, it offers to put itself in your Applications folder. |
 | 🚀 **Open at login** | Optional, so the radio is there every time you start your Mac (macOS 13 or later). |
@@ -45,21 +45,23 @@
 ## Install
 
 <p align="center">
-  <img src="art/installer.png" alt="The Claude FM installer window: drag Claude FM into Applications" width="600">
+  <img src="art/installer.png" alt="The StreamFM installer window: drag StreamFM into Applications" width="600">
 </p>
 
-1. Download **[ClaudeFM.dmg](https://github.com/declangrindrod/ClaudeFM-macOS/releases/latest/download/ClaudeFM.dmg)** from the latest release.
-2. Open it and drag **ClaudeFM** onto **Applications**.
-3. Open ClaudeFM from Applications. The radio icon appears in your menu bar.
+1. Download **[StreamFM.dmg](https://github.com/declangrindrod/StreamFM-macOS/releases/latest/download/StreamFM.dmg)** from the latest release.
+2. Open it and drag **StreamFM** onto **Applications**.
+3. Open StreamFM from Applications. The radio icon appears in your menu bar.
 
-If you open Claude FM straight from the disk image, or from anywhere outside Applications, it offers to move itself into Applications, reopens from there and ejects the disk image for you.
+If you open StreamFM straight from the disk image, or from anywhere outside Applications, it offers to move itself into Applications, reopens from there and ejects the disk image for you.
+
+Coming from the old ClaudeFM app? Install StreamFM once from the download above. The first time it opens, it brings your station and settings across and offers to move ClaudeFM to the Bin.
 
 > [!NOTE]
-> The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the ClaudeFM message. You only need to do this once.
+> The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the StreamFM message. You only need to do this once.
 
 ## Stations
 
-Claude FM plays the Claude FM stream out of the box. Right click the menu bar icon and open **Stations** for more:
+StreamFM plays the Claude FM stream out of the box. Right click the menu bar icon and open **Stations** for more:
 
 | Station | Music |
 |---|---|
@@ -74,7 +76,7 @@ Live streams sometimes restart under a new YouTube link. The station list lives 
 
 ## Updates
 
-Claude FM checks GitHub for a new version shortly after it opens and once a day after that. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
+StreamFM checks GitHub for a new version shortly after it opens and once a day after that. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
 
 ## Using it
 
@@ -88,16 +90,16 @@ Claude FM checks GitHub for a new version shortly after it opens and once a day 
 | Play any YouTube stream | Right click → **Stations** → **Custom Stream…** |
 | Update | Right click → **Check for Updates…** |
 | Start with your Mac | Right click → **Open at Login** |
-| Quit | Right click → **Quit Claude FM**, or ⌘Q |
+| Quit | Right click → **Quit StreamFM**, or ⌘Q |
 
 If YouTube ever refuses to start the stream by itself, a small player window appears after about 8 seconds. One click on its play button starts the music, and the window hides itself again.
 
 ## How it works
 
-Claude FM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
+StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
 
 ```
-build.sh                    builds ClaudeFM.app (the whole app is inside this script)
+build.sh                    builds StreamFM.app (the whole app is inside this script)
 stations.json               the station list the app fetches
 dmg-settings.py             layout of the installer window
 art/make-art.py             draws the app icon and the installer background
@@ -115,11 +117,11 @@ bash build.sh
 
 The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The version number is `APP_VERSION` at the top of `build.sh`.
 
-Every push to `main` that changes the app makes GitHub build `ClaudeFM.dmg` on a Mac and attach it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
+Every push to `main` that changes the app makes GitHub build `StreamFM.dmg` on a Mac and attach it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
 
 ## Support
 
-If Claude FM keeps you company while you work, you can buy me a coffee on Ko-fi. Thank you!
+If StreamFM keeps you company while you work, you can buy me a coffee on Ko-fi. Thank you!
 
 <p align="center">
   <a href="https://ko-fi.com/declangrindrod"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Buy me a coffee on Ko-fi"></a>
@@ -131,5 +133,5 @@ If Claude FM keeps you company while you work, you can buy me a coffee on Ko-fi.
 ---
 
 <p align="center">
-  <sub>An unofficial player. Claude FM and its music belong to their owners, and the stream is played through YouTube's own embedded player.</sub>
+  <sub>An unofficial player. The streams and their music belong to their owners, and the stream is played through YouTube's own embedded player.</sub>
 </p>

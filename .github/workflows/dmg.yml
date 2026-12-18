@@ -39,7 +39,21 @@ jobs:
           # fails on, which left the window with no background picture.
           build/venv/bin/pip install --quiet "dmgbuild==1.6.7"
           build/venv/bin/pip show dmgbuild | head -2
-          build/venv/bin/dmgbuild -s dmg-settings.py "Claude FM" ClaudeFM.dmg
+          build/venv/bin/dmgbuild -s dmg-settings.py "StreamFM" StreamFM.dmg
+
+      # Temporary: photograph the installer window for the README.
+      - name: Screenshot the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p check
+          open StreamFM.dmg
+          sleep 12
+          osascript -e 'tell application "Finder" to get bounds of front window' > check/bounds.txt || true
+          screencapture -x check/finder.png || echo "screenshot failed"
+          gh release delete dmg-check --yes --cleanup-tag 2>/dev/null || true
+          gh release create dmg-check --draft --title "dmg-check" --notes "temporary" check/finder.png check/bounds.txt
+          hdiutil detach "/Volumes/StreamFM" || true
 
       # Each version gets its own release (v2.1.0 and so on), which the app's update check reads.
       # Rebuilding the same version replaces its DMG.
@@ -49,13 +63,13 @@ jobs:
         run: |
           VERSION=$(grep -m1 '^APP_VERSION=' build.sh | cut -d'"' -f2)
           gh release view "v$VERSION" >/dev/null 2>&1 || \
-            gh release create "v$VERSION" --latest --title "Claude FM $VERSION" \
-              --notes "Download ClaudeFM.dmg, open it and drag Claude FM into Applications. Already have Claude FM 2.1 or later? Choose Check for Updates… in its menu."
-          gh release upload "v$VERSION" ClaudeFM.dmg --clobber
+            gh release create "v$VERSION" --latest --title "StreamFM $VERSION" \
+              --notes "Download StreamFM.dmg, open it and drag StreamFM into Applications. Already have StreamFM? Choose Check for Updates… in its menu. Coming from Claude FM? Install this one by hand once; it brings your settings across."
+          gh release upload "v$VERSION" StreamFM.dmg --clobber
           # Builds before 2.1.0 were published under a release called latest.
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClaudeFM-dmg
-          path: ClaudeFM.dmg
+          name: StreamFM-dmg
+          path: StreamFM.dmg

@@ -1,4 +1,4 @@
-"""Draws the Claude FM app icon and the DMG window background.
+"""Draws the StreamFM app icon and the DMG window background.
 
 Run with: python3 art/make-art.py   (needs Pillow and the Inter font)
 Writes art/AppIcon.png (1024 px), art/background.png (660x400) and art/background@2x.png.
@@ -147,15 +147,15 @@ def background(scale):
                 d.ellipse((x - r, y - r, x + r, y + r), fill=(*TERRA_DEEP, 255))
 
     title = font("SemiBold", 28 * s)
-    d.text((W / 2, 46 * s), "Claude FM", font=title, fill=CREAM, anchor="mm")
+    d.text((W / 2, 46 * s), "StreamFM", font=title, fill=CREAM, anchor="mm")
     sub = font("Regular", 14 * s)
-    d.text((W / 2, 74 * s), "Music for thinking and building, in your menu bar", font=sub,
+    d.text((W / 2, 74 * s), "24/7 music streams, in your menu bar", font=sub,
            fill=(*CREAM, 215), anchor="mm")
 
     arrow(d, s)
 
     hint = font("Medium", 15 * s)
-    d.text((W / 2, 336 * s), "Drag Claude FM into Applications to install", font=hint, fill=CREAM, anchor="mm")
+    d.text((W / 2, 336 * s), "Drag StreamFM into Applications to install", font=hint, fill=CREAM, anchor="mm")
 
     img = img.resize((660 * scale, 400 * scale), Image.LANCZOS).convert("RGB")
     name = "background.png" if scale == 1 else f"background@{scale}x.png"
