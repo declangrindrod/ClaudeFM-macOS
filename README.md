@@ -20,7 +20,7 @@ Download `ClaudeFM.dmg` from the **Latest** release of this repository, open it 
 
 The app is not notarised by Apple, so the first time you open it macOS will block it. Go to **System Settings**, **Privacy & Security**, scroll down and click **Open Anyway** next to the message about ClaudeFM. This is only needed once.
 
-GitHub builds the DMG on a Mac each time `main` changes (see `.github/workflows/dmg.yml`).
+GitHub builds the DMG on a Mac each time `main` changes (see `.github/workflows/dmg.yml`). The icon and the DMG background are drawn by `art/make-art.py`, and the window layout is in `dmg-settings.py`.
 
 ## Building it yourself
 

@@ -7,6 +7,7 @@ set -euo pipefail
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="ClaudeFM"
 DEST="${1:-$HOME/Applications}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! command -v swiftc >/dev/null 2>&1; then
   echo "Swift is not installed. Run:  xcode-select --install  then run this script again."
@@ -316,8 +317,21 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
 </dict></plist>
 PLIST
+
+# App icon, made from art/AppIcon.png.
+if [ -f "$HERE/art/AppIcon.png" ]; then
+  ICONSET="$WORK/AppIcon.iconset"
+  mkdir -p "$ICONSET"
+  for SIZE in 16 32 128 256 512; do
+    sips -z $SIZE $SIZE "$HERE/art/AppIcon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}.png" >/dev/null
+    DOUBLE=$((SIZE * 2))
+    sips -z $DOUBLE $DOUBLE "$HERE/art/AppIcon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+fi
 
 echo "Compiling…"
 # Built for Apple silicon Macs.

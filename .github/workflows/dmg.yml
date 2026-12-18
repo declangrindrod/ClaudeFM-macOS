@@ -19,10 +19,11 @@ jobs:
 
       - name: Make the DMG
         run: |
-          mkdir -p dmg
-          cp -R dist/ClaudeFM.app dmg/
-          ln -s /Applications dmg/Applications
-          hdiutil create -volname "Claude FM" -srcfolder dmg -ov -format UDZO ClaudeFM.dmg
+          mkdir -p build
+          tiffutil -cathidpicheck art/background.png art/background@2x.png -out build/background.tiff
+          python3 -m venv build/venv
+          build/venv/bin/pip install --quiet dmgbuild
+          build/venv/bin/dmgbuild -s dmg-settings.py "Claude FM" ClaudeFM.dmg
 
       - name: Publish to the Latest release
         env:
