@@ -320,16 +320,22 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "Compiling…"
-swiftc -O "$WORK/main.swift" "$WORK/config.swift" -o "$APP/Contents/MacOS/$APP_NAME" -framework Cocoa -framework WebKit -framework ServiceManagement
+# Built for Apple silicon Macs.
+swiftc -O -target arm64-apple-macos12.0 "$WORK/main.swift" "$WORK/config.swift" \
+  -o "$APP/Contents/MacOS/$APP_NAME" -framework Cocoa -framework WebKit -framework ServiceManagement
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 
-# Close the running copy, if any, before replacing it.
-pkill -x "$APP_NAME" 2>/dev/null || true
-sleep 1
+# On GitHub (CI is set), only build: do not touch running copies or open the app.
+if [ -z "${CI:-}" ]; then
+  pkill -x "$APP_NAME" 2>/dev/null || true
+  sleep 1
+fi
 
 mkdir -p "$DEST"
 rm -rf "${DEST:?}/${APP_NAME:?}.app"
 cp -R "$APP" "$DEST/"
 echo "Done: $DEST/$APP_NAME.app"
-echo "Look for the radio icon in your menu bar. Click it to play or pause; right click for options."
-open "$DEST/$APP_NAME.app"
+if [ -z "${CI:-}" ]; then
+  echo "Look for the radio icon in your menu bar. Click it to play or pause; right click for options."
+  open "$DEST/$APP_NAME.app"
+fi

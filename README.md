@@ -14,20 +14,20 @@ A small menu bar app for the Mac that plays the Claude FM YouTube live music str
 
 If YouTube will not start the stream by itself, a small player window appears after about 8 seconds. One click on its play button starts the music and the window hides itself again.
 
-## Building it
+## Installing it
 
-You need macOS 12 or later and Apple's Command Line Tools. If Swift is missing, install them first:
+Download `ClaudeFM.dmg` from the **Latest** release of this repository, open it and drag **ClaudeFM** into **Applications**. It runs on Apple silicon Macs.
 
-```bash
-xcode-select --install
-```
+The app is not notarised by Apple, so the first time you open it macOS will block it. Go to **System Settings**, **Privacy & Security**, scroll down and click **Open Anyway** next to the message about ClaudeFM. This is only needed once.
 
-Then, in Terminal, from a copy of this repository:
+GitHub builds the DMG on a Mac each time `main` changes (see `.github/workflows/dmg.yml`).
+
+## Building it yourself
+
+You need macOS 12 or later and Apple's Command Line Tools (`xcode-select --install`). Then, from a copy of this repository:
 
 ```bash
 bash build.sh
 ```
 
-The script compiles the app, puts `ClaudeFM.app` in the `Applications` folder inside your home folder, closes any copy already running and opens the new one. To put it somewhere else, pass the folder: `bash build.sh /Applications`.
-
-The default stream is set by `VIDEO_ID` at the top of `build.sh`.
+The script puts `ClaudeFM.app` in the `Applications` folder inside your home folder and opens it. The default stream is set by `VIDEO_ID` at the top of `build.sh`.

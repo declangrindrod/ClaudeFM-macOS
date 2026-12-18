@@ -1,0 +1,38 @@
+name: Build DMG
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the app
+        run: bash build.sh "$PWD/dist"
+
+      - name: Make the DMG
+        run: |
+          mkdir -p dmg
+          cp -R dist/ClaudeFM.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Claude FM" -srcfolder dmg -ov -format UDZO ClaudeFM.dmg
+
+      - name: Publish to the Latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Claude FM" --notes "Open ClaudeFM.dmg and drag Claude FM into Applications."
+          gh release upload latest ClaudeFM.dmg --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeFM-dmg
+          path: ClaudeFM.dmg
