@@ -33,20 +33,6 @@ jobs:
           build/venv/bin/pip show dmgbuild | head -2
           build/venv/bin/dmgbuild -s dmg-settings.py "Claude FM" ClaudeFM.dmg
 
-      # Runs only for commits whose message contains [dmg-check].
-      - name: Check the DMG in Finder
-        if: contains(github.event.head_commit.message, '[dmg-check]')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp ClaudeFM.dmg check-copy.dmg
-          bash .github/check-dmg.sh
-          mv check-copy.dmg ClaudeFM.dmg
-          gh release view dmg-check >/dev/null 2>&1 || \
-            gh release create dmg-check --draft --title "DMG check (temporary)" --notes "Screenshots of the DMG window from the build Mac."
-          gh release upload dmg-check check/* --clobber
-
       - name: Publish to the Latest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,6 +40,7 @@ jobs:
           gh release view latest >/dev/null 2>&1 || \
             gh release create latest --title "Claude FM" --notes "Open ClaudeFM.dmg and drag Claude FM into Applications."
           gh release upload latest ClaudeFM.dmg --clobber
+          gh release delete dmg-check --yes --cleanup-tag 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
