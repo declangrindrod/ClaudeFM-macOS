@@ -35,7 +35,10 @@
 | 🔴 **Always live** | Press play after a pause and it jumps to what is on the stream now, not where you left off. |
 | 🎧 **Sound only** | The video never shows, so it costs you nothing on screen. |
 | 🔁 **Reconnect** | If the stream stalls, reconnect from the menu without quitting. |
+| 📡 **Stations** | Claude FM plus well known 24/7 music streams in a Stations menu, kept up to date from this repository. |
+| 🎲 **Surprise me** | Picks a random station for you. |
 | 🔗 **Any 24/7 stream** | Made for Claude FM, but paste in any YouTube live music stream and the app plays that instead, and remembers it. |
+| ⬆️ **Updates itself** | Checks for a new version once a day, and installs it with one click. |
 | 📂 **Moves itself into Applications** | Opened from the disk image or anywhere else, it offers to put itself in your Applications folder. |
 | 🚀 **Open at login** | Optional, so the radio is there every time you start your Mac (macOS 13 or later). |
 
@@ -54,18 +57,24 @@ If you open Claude FM straight from the disk image, or from anywhere outside App
 > [!NOTE]
 > The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the ClaudeFM message. You only need to do this once.
 
-## Play any 24/7 stream
+## Stations
 
-Claude FM is made for the Claude FM stream and plays it out of the box, but it works with any 24/7 music stream on YouTube: lofi radio, jazz, ambient, classical or anything else that streams around the clock.
+Claude FM plays the Claude FM stream out of the box. Right click the menu bar icon and open **Stations** for more:
 
-1. Right click the menu bar icon and choose **Change Stream…**
-2. Paste the stream's YouTube link. Links like `youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own.
-3. Click **Use This Stream**. The app switches straight away and remembers your choice, even after a restart.
+| Station | Music |
+|---|---|
+| **Claude FM** | Music for thinking and building |
+| **Lofi Girl** | Lofi hip hop beats to relax and study to |
+| **Chillhop Radio** | Jazzy and lofi hip hop beats |
 
-To go back to Claude FM, paste its link the same way: `https://www.youtube.com/watch?v=tRsQsTMvPNg`
+* **Surprise Me** picks a random station other than the one playing.
+* **Custom Stream…** plays any 24/7 music stream on YouTube. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own), and the app remembers it, even after a restart.
 
-> [!TIP]
-> A few streams block playback outside YouTube itself. If one won't start, the small player window appears so you can see YouTube's message. Try another stream, or switch back to Claude FM.
+Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed. If a station can't play, Claude FM tells you and offers to surprise you with another one.
+
+## Updates
+
+Claude FM checks GitHub for a new version shortly after it opens and once a day after that. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
 
 ## Using it
 
@@ -74,7 +83,10 @@ To go back to Claude FM, paste its link the same way: `https://www.youtube.com/w
 | Play or pause | Click the menu bar icon |
 | More options | Right click (or Control click) the icon |
 | Reconnect the stream | Right click → **Reconnect Stream** |
-| Play a different 24/7 stream | Right click → **Change Stream…** |
+| Change station | Right click → **Stations** |
+| Random station | Right click → **Stations** → **Surprise Me** |
+| Play any YouTube stream | Right click → **Stations** → **Custom Stream…** |
+| Update | Right click → **Check for Updates…** |
 | Start with your Mac | Right click → **Open at Login** |
 | Quit | Right click → **Quit Claude FM**, or ⌘Q |
 
@@ -82,14 +94,15 @@ If YouTube ever refuses to start the stream by itself, a small player window app
 
 ## How it works
 
-Claude FM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap).
+Claude FM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
 
 ```
 build.sh                    builds ClaudeFM.app (the whole app is inside this script)
+stations.json               the station list the app fetches
 dmg-settings.py             layout of the installer window
 art/make-art.py             draws the app icon and the installer background
 art/                        icon, installer background, banner and screenshot
-.github/workflows/dmg.yml   builds the DMG on a Mac and publishes it to the latest release
+.github/workflows/dmg.yml   builds the DMG on a Mac and publishes a release for each version
 ```
 
 ## Building it yourself
@@ -100,9 +113,9 @@ You need an Apple silicon Mac with macOS 12 or later and Apple's Command Line To
 bash build.sh
 ```
 
-The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The default stream is set by `VIDEO_ID` at the top of `build.sh`.
+The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The version number is `APP_VERSION` at the top of `build.sh`.
 
-Every push to `main` makes GitHub build a fresh `ClaudeFM.dmg` on a Mac and attach it to the latest release.
+Every push to `main` that changes the app makes GitHub build `ClaudeFM.dmg` on a Mac and attach it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
 
 ## Support
 

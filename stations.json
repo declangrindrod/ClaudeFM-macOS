@@ -1,0 +1,8 @@
+{
+  "updated": "2026-12-18",
+  "stations": [
+    { "key": "claude-fm", "name": "Claude FM", "mood": "Music for thinking and building", "id": "tRsQsTMvPNg" },
+    { "key": "lofi-girl", "name": "Lofi Girl", "mood": "Lofi hip hop beats to relax and study to", "id": "rFZHOHl-L8A" },
+    { "key": "chillhop", "name": "Chillhop Radio", "mood": "Jazzy and lofi hip hop beats", "id": "5yx6BWlEVcY" }
+  ]
+}

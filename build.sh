@@ -4,6 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
+APP_VERSION="2.1.0"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="ClaudeFM"
 DEST="${1:-/Applications}"
@@ -26,6 +27,27 @@ import Cocoa
 import WebKit
 import ServiceManagement
 
+let repo = "declangrindrod/ClaudeFM-macOS"
+let stationsURL = URL(string: "https://raw.githubusercontent.com/\(repo)/main/stations.json")!
+let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!
+let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
+
+struct Station: Codable {
+    let key: String
+    let name: String
+    let id: String
+    let mood: String?
+}
+
+struct StationList: Codable {
+    let stations: [Station]
+}
+
+struct Update {
+    let version: String
+    let dmg: URL
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var statusItem: NSStatusItem!
     var window: NSWindow!
@@ -34,14 +56,257 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var wantsToPlay = false
     var activity: NSObjectProtocol?
     var startCheck: DispatchWorkItem?
+    var stations: [Station] = []
+    var lastStationsFetch: Date?
+    var availableUpdate: Update?
+    var isUpdating = false
+    var dailyTimer: Timer?
 
-    var videoID: String { UserDefaults.standard.string(forKey: "videoID") ?? defaultVideoID }
+    // MARK: Stations
+
+    /// The chosen station, by its key in stations.json, or "custom" for a pasted link.
+    var stationKey: String {
+        get { UserDefaults.standard.string(forKey: "stationKey") ?? "claude-fm" }
+        set { UserDefaults.standard.set(newValue, forKey: "stationKey") }
+    }
+    var currentStation: Station? { stations.first { $0.key == stationKey } }
+    var stationName: String { stationKey == "custom" ? "Custom stream" : (currentStation?.name ?? "Claude FM") }
+    var videoID: String {
+        if stationKey == "custom" { return UserDefaults.standard.string(forKey: "videoID") ?? defaultVideoID }
+        return currentStation?.id ?? defaultVideoID
+    }
+
+    /// The last list fetched from GitHub, or the one built into the app.
+    func loadStations() {
+        let decoder = JSONDecoder()
+        if let data = UserDefaults.standard.data(forKey: "stationsJSON"),
+           let list = try? decoder.decode(StationList.self, from: data), !list.stations.isEmpty {
+            stations = list.stations
+        } else if let url = Bundle.main.url(forResource: "stations", withExtension: "json"),
+                  let data = try? Data(contentsOf: url),
+                  let list = try? decoder.decode(StationList.self, from: data) {
+            stations = list.stations
+        }
+        // Someone who pasted their own link before stations existed keeps it.
+        if UserDefaults.standard.string(forKey: "stationKey") == nil,
+           let old = UserDefaults.standard.string(forKey: "videoID"), old != defaultVideoID {
+            stationKey = "custom"
+        }
+    }
+
+    /// Fetches the latest station list from GitHub, at most every six hours. Live streams
+    /// sometimes restart under a new link; the list on GitHub follows them.
+    func refreshStations(force: Bool = false) {
+        if !force, let last = lastStationsFetch, Date().timeIntervalSince(last) < 6 * 3600 { return }
+        lastStationsFetch = Date()
+        var request = URLRequest(url: stationsURL)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200,
+                  let list = try? JSONDecoder().decode(StationList.self, from: data),
+                  !list.stations.isEmpty else { return }
+            DispatchQueue.main.async {
+                let before = self.videoID
+                self.stations = list.stations
+                UserDefaults.standard.set(data, forKey: "stationsJSON")
+                if self.videoID != before { self.reconnect() }   // the station moved to a new link
+                self.updateTooltip()
+            }
+        }.resume()
+    }
+
+    @objc func chooseStation(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        switchTo(key)
+    }
+
+    @objc func surpriseMe() {
+        let others = stations.filter { $0.key != stationKey }
+        if let pick = others.randomElement() ?? stations.randomElement() { switchTo(pick.key) }
+    }
+
+    /// Changes station and starts playing it.
+    func switchTo(_ key: String) {
+        stationKey = key
+        setPlaying(false)
+        wantsToPlay = true
+        loadPlayer()
+        scheduleStartCheck()
+        updateTooltip()
+    }
+
+    func updateTooltip() {
+        statusItem?.button?.toolTip = "Claude FM: \(stationName). Click to play or pause, right click for options"
+    }
+
+    /// YouTube could not play the station: it may have ended or moved.
+    func stationFailed(_ message: String) {
+        guard wantsToPlay else { return }
+        startCheck?.cancel()
+        wantsToPlay = false
+        setPlaying(false)
+        let code = message.replacingOccurrences(of: "error ", with: "")
+        let alert = NSAlert()
+        alert.messageText = "\(stationName) isn't playing right now"
+        alert.informativeText = ["100": "YouTube says this stream no longer exists. It may have ended or moved to a new link.",
+                                 "101": "This stream can't be played outside YouTube.",
+                                 "150": "This stream can't be played outside YouTube."][code]
+            ?? "YouTube could not play this stream (error \(code))."
+        alert.addButton(withTitle: "Surprise Me")
+        alert.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { surpriseMe() }
+        refreshStations(force: true)
+    }
+
+    // MARK: Updates
+
+    var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
+
+    static func isNewer(_ a: String, than b: String) -> Bool {
+        let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<max(x.count, y.count) {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p > q }
+        }
+        return false
+    }
+
+    @objc func checkForUpdatesFromMenu() { checkForUpdates(userInitiated: true) }
+
+    @objc func installUpdateFromMenu() { if let u = availableUpdate { installUpdate(u) } }
+
+    /// Asks GitHub for the latest release and offers it if it is newer than this copy.
+    func checkForUpdates(userInitiated: Bool) {
+        var request = URLRequest(url: latestReleaseURL)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let mine = appVersion
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            var reached = false
+            var found: Update?
+            if let data = data, (response as? HTTPURLResponse)?.statusCode == 200,
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let tag = json["tag_name"] as? String {
+                reached = true
+                let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+                let assets = json["assets"] as? [[String: Any]] ?? []
+                if Self.isNewer(version, than: mine),
+                   let link = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".dmg") == true })?["browser_download_url"] as? String,
+                   let dmg = URL(string: link) {
+                    found = Update(version: version, dmg: dmg)
+                }
+            }
+            DispatchQueue.main.async {
+                self.availableUpdate = found
+                if let update = found {
+                    let skipped = UserDefaults.standard.string(forKey: "skippedVersion") == update.version
+                    if userInitiated || !skipped { self.offerUpdate(update) }
+                } else if userInitiated {
+                    let alert = NSAlert()
+                    alert.messageText = reached ? "You're up to date" : "Couldn't check for updates"
+                    alert.informativeText = reached
+                        ? "Claude FM \(mine) is the latest version."
+                        : "GitHub could not be reached. Check your internet connection and try again."
+                    NSApp.activate(ignoringOtherApps: true)
+                    alert.runModal()
+                }
+            }
+        }.resume()
+    }
+
+    func offerUpdate(_ update: Update) {
+        let alert = NSAlert()
+        alert.messageText = "Claude FM \(update.version) is available"
+        alert.informativeText = "You have version \(appVersion). Install the new version now? Claude FM will close and reopen in a few seconds."
+        alert.addButton(withTitle: "Install Update")
+        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: "Skip This Version")
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: installUpdate(update)
+        case .alertThirdButtonReturn: UserDefaults.standard.set(update.version, forKey: "skippedVersion")
+        default: break
+        }
+    }
+
+    /// Downloads the new DMG, unpacks the app from it while this copy keeps running,
+    /// then swaps the two once this copy has quit and opens the new one.
+    func installUpdate(_ update: Update) {
+        guard !isUpdating else { return }
+        isUpdating = true
+        URLSession.shared.downloadTask(with: update.dmg) { file, response, _ in
+            let fm = FileManager.default
+            let dmg = fm.temporaryDirectory.appendingPathComponent("ClaudeFM-\(update.version).dmg")
+            guard let file = file, (response as? HTTPURLResponse)?.statusCode == 200 else {
+                DispatchQueue.main.async { self.updateFailed("The download did not finish.") }
+                return
+            }
+            try? fm.removeItem(at: dmg)
+            do { try fm.moveItem(at: file, to: dmg) } catch {
+                DispatchQueue.main.async { self.updateFailed(error.localizedDescription) }
+                return
+            }
+
+            let stage = fm.temporaryDirectory.appendingPathComponent("ClaudeFM-update-\(UUID().uuidString)")
+            try? fm.createDirectory(at: stage, withIntermediateDirectories: true)
+            let unpack = Process()
+            unpack.executableURL = URL(fileURLWithPath: "/bin/sh")
+            unpack.arguments = ["-c", """
+                set -e
+                MNT="$(mktemp -d)"
+                hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$0" >/dev/null
+                ditto "$MNT/ClaudeFM.app" "$1/ClaudeFM.app"
+                hdiutil detach "$MNT" >/dev/null 2>&1 || hdiutil detach -force "$MNT" >/dev/null 2>&1 || true
+                rm -f "$0"
+                """, dmg.path, stage.path]
+            try? unpack.run()
+            unpack.waitUntilExit()
+            let newApp = stage.appendingPathComponent("ClaudeFM.app/Contents/MacOS/ClaudeFM")
+            guard unpack.terminationStatus == 0, fm.fileExists(atPath: newApp.path) else {
+                DispatchQueue.main.async { self.updateFailed("The new version could not be unpacked.") }
+                return
+            }
+
+            DispatchQueue.main.async {
+                let current = self.originalBundleURL()
+                let inPlace = !current.path.hasPrefix("/Volumes/") && !current.path.contains("/AppTranslocation/")
+                let destination = inPlace ? current.path : "/Applications/ClaudeFM.app"
+                let swap = Process()
+                swap.executableURL = URL(fileURLWithPath: "/bin/sh")
+                swap.arguments = ["-c", """
+                    while kill -0 "$2" 2>/dev/null; do sleep 0.2; done
+                    case "$1" in *.app) ;; *) exit 1 ;; esac
+                    rm -rf "$1"
+                    mv "$0/ClaudeFM.app" "$1"
+                    case "$0" in */ClaudeFM-update-*) rm -rf "$0" ;; esac
+                    open "$1"
+                    """, stage.path, destination, String(ProcessInfo.processInfo.processIdentifier)]
+                do { try swap.run() } catch {
+                    self.updateFailed(error.localizedDescription)
+                    return
+                }
+                NSApp.terminate(nil)
+            }
+        }.resume()
+    }
+
+    func updateFailed(_ reason: String) {
+        isUpdating = false
+        let alert = NSAlert()
+        alert.messageText = "Couldn't install the update"
+        alert.informativeText = "\(reason) You can download the new version from GitHub instead."
+        alert.addButton(withTitle: "Open Download Page")
+        alert.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releasesPage) }
+    }
 
     // MARK: Launch
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildHiddenMainMenu()
         if offerMoveToApplications() { return }
+        loadStations()
 
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -67,10 +332,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             button.target = self
             button.action = #selector(statusClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "Claude FM: click to play or pause, right click for options"
         }
         updateIcon()
+        updateTooltip()
         loadPlayer()
+        refreshStations()
+
+        // Look for a new version shortly after launch, then once a day.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.checkForUpdates(userInitiated: false) }
+        dailyTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
+            self.checkForUpdates(userInitiated: false)
+            self.refreshStations()
+        }
     }
 
     // MARK: Move to Applications
@@ -163,17 +436,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func buildMenu() -> NSMenu {
+        refreshStations()
         let menu = NSMenu()
+        let now = NSMenuItem(title: (isPlaying ? "Playing: " : "Station: ") + stationName, action: nil, keyEquivalent: "")
+        now.isEnabled = false
+        menu.addItem(now)
         menu.addItem(item(isPlaying || wantsToPlay ? "Pause" : "Play", #selector(togglePlay)))
         menu.addItem(.separator())
+
+        let stationsMenu = NSMenu()
+        for station in stations {
+            let entry = item(station.name, #selector(chooseStation(_:)))
+            entry.representedObject = station.key
+            entry.state = station.key == stationKey ? .on : .off
+            entry.toolTip = station.mood
+            stationsMenu.addItem(entry)
+        }
+        stationsMenu.addItem(.separator())
+        stationsMenu.addItem(item("Surprise Me", #selector(surpriseMe)))
+        let custom = item("Custom Stream…", #selector(changeStream))
+        custom.state = stationKey == "custom" ? .on : .off
+        stationsMenu.addItem(custom)
+        let stationsItem = NSMenuItem(title: "Stations", action: nil, keyEquivalent: "")
+        stationsItem.submenu = stationsMenu
+        menu.addItem(stationsItem)
+
         menu.addItem(item("Reconnect Stream", #selector(reconnect)))
-        menu.addItem(item("Change Stream…", #selector(changeStream)))
         if #available(macOS 13.0, *) {
             let login = item("Open at Login", #selector(toggleLogin))
             login.state = SMAppService.mainApp.status == .enabled ? .on : .off
             menu.addItem(login)
         }
         menu.addItem(.separator())
+        if isUpdating {
+            let busy = NSMenuItem(title: "Installing Update…", action: nil, keyEquivalent: "")
+            busy.isEnabled = false
+            menu.addItem(busy)
+        } else if let update = availableUpdate {
+            menu.addItem(item("Install Update \(update.version)…", #selector(installUpdateFromMenu)))
+        } else {
+            menu.addItem(item("Check for Updates…", #selector(checkForUpdatesFromMenu)))
+        }
+        let version = NSMenuItem(title: "Version \(appVersion)", action: nil, keyEquivalent: "")
+        version.isEnabled = false
+        menu.addItem(version)
         menu.addItem(item("Quit Claude FM", #selector(quit), key: "q"))
         return menu
     }
@@ -228,6 +534,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         wantsToPlay = true
         // Jumps to the live point, so after a pause you hear what is on now.
         webView.evaluateJavaScript("fmPlay()")
+        scheduleStartCheck()
+    }
+
+    func scheduleStartCheck() {
         startCheck?.cancel()
         let check = DispatchWorkItem { [weak self] in
             guard let self = self, self.wantsToPlay, !self.isPlaying else { return }
@@ -269,7 +579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         case "1": setPlaying(true)                                  // playing
         case "2", "0": wantsToPlay = false; setPlaying(false)       // paused or ended
         case "ready": if wantsToPlay { webView.evaluateJavaScript("fmPlay()") }
-        default: break                                              // buffering, cued, errors
+        default: if body.hasPrefix("error") { stationFailed(body) }  // buffering and cued need nothing
         }
     }
 
@@ -296,11 +606,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
     }
 
-    // If the stream is restarted under a new link, paste the new one here.
+    // Any YouTube stream: paste its link here.
     @objc func changeStream() {
         let alert = NSAlert()
-        alert.messageText = "Change stream"
-        alert.informativeText = "Paste the YouTube link of the live stream."
+        alert.messageText = "Play a custom stream"
+        alert.informativeText = "Paste the YouTube link of any 24/7 live music stream."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
         field.stringValue = "https://www.youtube.com/watch?v=\(videoID)"
         alert.accessoryView = field
@@ -311,7 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard alert.runModal() == .alertFirstButtonReturn,
               let id = Self.extractID(field.stringValue) else { return }
         UserDefaults.standard.set(id, forKey: "videoID")
-        reconnect()
+        switchTo("custom")
     }
 
     static func extractID(_ text: String) -> String? {
@@ -380,8 +690,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>$APP_NAME</string>
   <key>CFBundleIdentifier</key><string>com.claudefm.player</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
+  <key>CFBundleVersion</key><string>$APP_VERSION</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSUIElement</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -389,6 +699,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
 </dict></plist>
 PLIST
+
+# Built in list of stations, used until the app fetches the latest list from GitHub.
+if [ -f "$HERE/stations.json" ]; then cp "$HERE/stations.json" "$APP/Contents/Resources/stations.json"; fi
 
 # App icon, made from art/AppIcon.png.
 if [ -f "$HERE/art/AppIcon.png" ]; then
