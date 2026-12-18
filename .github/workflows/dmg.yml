@@ -33,24 +33,6 @@ jobs:
           build/venv/bin/pip show dmgbuild | head -2
           build/venv/bin/dmgbuild -s dmg-settings.py "Claude FM" ClaudeFM.dmg
 
-      - name: Check the DMG in Finder
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p check
-          V=build/venv/bin/dmgbuild
-          # Variant A is the real DMG. B uses a plain PNG background, C is not compressed.
-          $V -s dmg-settings.py -D background=art/background.png "Claude FM B" check-b.dmg
-          $V -s dmg-settings.py -D format=UDRW "Claude FM C" check-c.dmg
-          bash .github/check-dmg.sh ClaudeFM.dmg "Claude FM" check/a-real.png
-          bash .github/check-dmg.sh check-b.dmg "Claude FM B" check/b-png.png
-          bash .github/check-dmg.sh check-c.dmg "Claude FM C" check/c-uncompressed.png
-          ls -la check
-          gh release view dmg-check >/dev/null 2>&1 || \
-            gh release create dmg-check --draft --title "DMG check (temporary)" --notes "Screenshots of the DMG window from the build Mac."
-          gh release upload dmg-check check/*.png --clobber
-
       - name: Publish to the Latest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,6 +40,8 @@ jobs:
           gh release view latest >/dev/null 2>&1 || \
             gh release create latest --title "Claude FM" --notes "Open ClaudeFM.dmg and drag Claude FM into Applications."
           gh release upload latest ClaudeFM.dmg --clobber
+          # Remove the temporary draft release used to check the DMG window.
+          gh release delete dmg-check --yes --cleanup-tag 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
