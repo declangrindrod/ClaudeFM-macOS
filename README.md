@@ -19,6 +19,10 @@
   <a href="https://github.com/declangrindrod/ClaudeFM-macOS/releases/latest/download/ClaudeFM.dmg"><b>⬇&nbsp;&nbsp;Download ClaudeFM.dmg</b></a>
 </p>
 
+<p align="center">
+  <a href="https://ko-fi.com/declangrindrod"><img src="https://img.shields.io/badge/Support%20me%20on-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support me on Ko-fi"></a>
+</p>
+
 ---
 
 ## Features
@@ -95,6 +99,14 @@ bash build.sh
 The app is built into the `Applications` folder inside your home folder and opens straight away. To build it somewhere else, pass a folder: `bash build.sh /Applications`. The default stream is set by `VIDEO_ID` at the top of `build.sh`.
 
 Every push to `main` makes GitHub build a fresh `ClaudeFM.dmg` on a Mac and attach it to the latest release.
+
+## Support
+
+If Claude FM keeps you company while you work, you can buy me a coffee on Ko-fi. Thank you!
+
+<p align="center">
+  <a href="https://ko-fi.com/declangrindrod"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Buy me a coffee on Ko-fi"></a>
+</p>
 
 ---
 
