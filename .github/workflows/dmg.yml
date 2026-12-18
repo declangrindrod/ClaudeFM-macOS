@@ -41,20 +41,6 @@ jobs:
           build/venv/bin/pip show dmgbuild | head -2
           build/venv/bin/dmgbuild -s dmg-settings.py "StreamFM" StreamFM.dmg
 
-      # Temporary: photograph the installer window for the README.
-      - name: Screenshot the installer
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p check
-          open StreamFM.dmg
-          sleep 12
-          osascript -e 'tell application "Finder" to get bounds of front window' > check/bounds.txt || true
-          screencapture -x check/finder.png || echo "screenshot failed"
-          gh release delete dmg-check --yes --cleanup-tag 2>/dev/null || true
-          gh release create dmg-check --draft --title "dmg-check" --notes "temporary" check/finder.png check/bounds.txt
-          hdiutil detach "/Volumes/StreamFM" || true
-
       # Each version gets its own release (v2.1.0 and so on), which the app's update check reads.
       # Rebuilding the same version replaces its DMG.
       - name: Publish the release
