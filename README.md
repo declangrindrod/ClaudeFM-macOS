@@ -111,6 +111,9 @@ If Claude FM keeps you company while you work, you can buy me a coffee on Ko-fi.
   <a href="https://ko-fi.com/declangrindrod"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Buy me a coffee on Ko-fi"></a>
 </p>
 
+> [!WARNING]
+> **Built with Claude.** This app was coded by prompting Claude, Anthropic's AI assistant. It is a personal project, provided as is with no warranty of any kind. You install and use it at your own risk.
+
 ---
 
 <p align="center">
