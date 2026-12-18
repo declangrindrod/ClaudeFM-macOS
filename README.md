@@ -11,7 +11,8 @@
 
 <p align="center">
   <b>A tiny menu bar app for the Mac that plays the Claude FM live music stream.</b><br>
-  No window, no Dock icon, no video. One click to play, one click to pause.
+  No window, no Dock icon, no video. One click to play, one click to pause.<br>
+  <sub>Made for Claude FM, but it can play any 24/7 music stream on YouTube.</sub>
 </p>
 
 <p align="center">
@@ -29,7 +30,7 @@
 | 🔴 **Always live** | Press play after a pause and it jumps to what is on the stream now, not where you left off. |
 | 🎧 **Sound only** | The video never shows, so it costs you nothing on screen. |
 | 🔁 **Reconnect** | If the stream stalls, reconnect from the menu without quitting. |
-| 🔗 **Change stream** | If the stream ever moves to a new YouTube link, paste it in and the app remembers it. |
+| 🔗 **Any 24/7 stream** | Made for Claude FM, but paste in any YouTube live music stream and the app plays that instead, and remembers it. |
 | 🚀 **Open at login** | Optional, so the radio is there every time you start your Mac (macOS 13 or later). |
 
 ## Install
@@ -45,6 +46,19 @@
 > [!NOTE]
 > The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the ClaudeFM message. You only need to do this once.
 
+## Play any 24/7 stream
+
+Claude FM is made for the Claude FM stream and plays it out of the box, but it works with any 24/7 music stream on YouTube: lofi radio, jazz, ambient, classical or anything else that streams around the clock.
+
+1. Right click the menu bar icon and choose **Change Stream…**
+2. Paste the stream's YouTube link. Links like `youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own.
+3. Click **Use This Stream**. The app switches straight away and remembers your choice, even after a restart.
+
+To go back to Claude FM, paste its link the same way: `https://www.youtube.com/watch?v=tRsQsTMvPNg`
+
+> [!TIP]
+> A few streams block playback outside YouTube itself. If one won't start, the small player window appears so you can see YouTube's message. Try another stream, or switch back to Claude FM.
+
 ## Using it
 
 | Action | How |
@@ -52,7 +66,7 @@
 | Play or pause | Click the menu bar icon |
 | More options | Right click (or Control click) the icon |
 | Reconnect the stream | Right click → **Reconnect Stream** |
-| Use a different stream link | Right click → **Change Stream…** |
+| Play a different 24/7 stream | Right click → **Change Stream…** |
 | Start with your Mac | Right click → **Open at Login** |
 | Quit | Right click → **Quit Claude FM**, or ⌘Q |
 
