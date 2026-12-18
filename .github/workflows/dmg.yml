@@ -40,8 +40,6 @@ jobs:
           gh release view latest >/dev/null 2>&1 || \
             gh release create latest --title "Claude FM" --notes "Open ClaudeFM.dmg and drag Claude FM into Applications."
           gh release upload latest ClaudeFM.dmg --clobber
-          # Remove the temporary draft release used to check the DMG window.
-          gh release delete dmg-check --yes --cleanup-tag 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
