@@ -35,6 +35,7 @@
 | 🎧 **Sound only** | The video never shows, so it costs you nothing on screen. |
 | 🔁 **Reconnect** | If the stream stalls, reconnect from the menu without quitting. |
 | 🔗 **Any 24/7 stream** | Made for Claude FM, but paste in any YouTube live music stream and the app plays that instead, and remembers it. |
+| 📂 **Moves itself into Applications** | Opened from the disk image or anywhere else, it offers to put itself in your Applications folder. |
 | 🚀 **Open at login** | Optional, so the radio is there every time you start your Mac (macOS 13 or later). |
 
 ## Install
@@ -46,6 +47,8 @@
 1. Download **[ClaudeFM.dmg](https://github.com/declangrindrod/ClaudeFM-macOS/releases/latest/download/ClaudeFM.dmg)** from the latest release.
 2. Open it and drag **ClaudeFM** onto **Applications**.
 3. Open ClaudeFM from Applications. The radio icon appears in your menu bar.
+
+If you open Claude FM straight from the disk image, or from anywhere outside Applications, it offers to move itself into Applications, reopens from there and ejects the disk image for you.
 
 > [!NOTE]
 > The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the ClaudeFM message. You only need to do this once.
@@ -96,7 +99,7 @@ You need an Apple silicon Mac with macOS 12 or later and Apple's Command Line To
 bash build.sh
 ```
 
-The app is built into the `Applications` folder inside your home folder and opens straight away. To build it somewhere else, pass a folder: `bash build.sh /Applications`. The default stream is set by `VIDEO_ID` at the top of `build.sh`.
+The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The default stream is set by `VIDEO_ID` at the top of `build.sh`.
 
 Every push to `main` makes GitHub build a fresh `ClaudeFM.dmg` on a Mac and attach it to the latest release.
 

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds ClaudeFM.app: a menu bar app that plays the Claude FM YouTube live music stream, sound only.
+# Builds ClaudeFM.app into /Applications (or the folder given as the first argument): a menu bar app that plays the Claude FM YouTube live music stream, sound only.
 # Click the menu bar icon to play or pause. Right click (or Control click) for more options.
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="ClaudeFM"
-DEST="${1:-$HOME/Applications}"
+DEST="${1:-/Applications}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! command -v swiftc >/dev/null 2>&1; then
@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildHiddenMainMenu()
+        if offerMoveToApplications() { return }
 
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -70,6 +71,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         updateIcon()
         loadPlayer()
+    }
+
+    // MARK: Move to Applications
+
+    /// Where the app really is. macOS runs apps opened from a download at a hidden,
+    /// randomised copy (App Translocation), so ask it for the original location.
+    func originalBundleURL() -> URL {
+        let url = Bundle.main.bundleURL.resolvingSymlinksInPath()
+        guard url.path.contains("/AppTranslocation/"),
+              let handle = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY),
+              let symbol = dlsym(handle, "SecTranslocateCreateOriginalPathForURL") else { return url }
+        typealias Original = @convention(c) (CFURL, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFURL>?
+        let original = unsafeBitCast(symbol, to: Original.self)
+        if let result = original(url as CFURL, nil)?.takeRetainedValue() { return result as URL }
+        return url
+    }
+
+    /// If the app is not in /Applications, offer to put it there and reopen it from there.
+    /// Returns true when the app is about to quit and reopen.
+    func offerMoveToApplications() -> Bool {
+        let current = originalBundleURL()
+        let applications = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        if current.deletingLastPathComponent().standardizedFileURL.path == applications.path { return false }
+        if UserDefaults.standard.bool(forKey: "dontAskToMove") { return false }
+
+        let fromDisk = current.path.hasPrefix("/Volumes/")
+        let alert = NSAlert()
+        alert.messageText = "Move Claude FM to your Applications folder?"
+        alert.informativeText = fromDisk
+            ? "Claude FM is running from the disk image. Put it in Applications so it is there after you eject the disk."
+            : "Claude FM is running from \(current.deletingLastPathComponent().path). Apps belong in Applications, where Spotlight and Launchpad find them."
+        alert.addButton(withTitle: "Move to Applications")
+        alert.addButton(withTitle: "Not Now")
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = "Don't ask again"
+        NSApp.activate(ignoringOtherApps: true)
+        let answer = alert.runModal()
+        if alert.suppressionButton?.state == .on { UserDefaults.standard.set(true, forKey: "dontAskToMove") }
+        guard answer == .alertFirstButtonReturn else { return false }
+
+        let destination = applications.appendingPathComponent(current.lastPathComponent)
+        let fm = FileManager.default
+        do {
+            if fm.fileExists(atPath: destination.path) { try fm.trashItem(at: destination, resultingItemURL: nil) }
+            if fromDisk { try fm.copyItem(at: current, to: destination) }   // a disk image is read only
+            else { try fm.moveItem(at: current, to: destination) }
+        } catch {
+            let failed = NSAlert()
+            failed.messageText = "Could not move Claude FM"
+            failed.informativeText = "Drag Claude FM into Applications in Finder instead.\n\n\(error.localizedDescription)"
+            failed.runModal()
+            return false
+        }
+
+        // Reopen from Applications once this copy has quit, and eject the disk image if it came from one.
+        var script = "sleep 1; open \"$0\""
+        var args = [destination.path]
+        if fromDisk {
+            let volume = "/" + current.pathComponents.dropFirst().prefix(2).joined(separator: "/")
+            script += "; hdiutil detach \"$1\" >/dev/null 2>&1"
+            args.append(volume)
+        }
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", script] + args
+        try? relaunch.run()
+        NSApp.terminate(nil)
+        return true
     }
 
     // MARK: Menu bar icon
