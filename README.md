@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Apple%20silicon-native-c96442?style=flat-square" alt="Apple silicon">
   <img src="https://img.shields.io/badge/Swift-AppKit%20%2B%20WebKit-f05138?style=flat-square&logo=swift&logoColor=white" alt="Swift, AppKit and WebKit">
   <img src="https://img.shields.io/badge/size-~50%20KB-f4ece0?style=flat-square" alt="About 50 KB">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-f4ece0?style=flat-square" alt="MIT licence"></a>
 </p>
 
 <p align="center">
@@ -112,7 +113,7 @@ If Claude FM keeps you company while you work, you can buy me a coffee on Ko-fi.
 </p>
 
 > [!WARNING]
-> **Built with Claude.** This app was coded by prompting Claude, Anthropic's AI assistant. It is a personal project, provided as is with no warranty of any kind. You install and use it at your own risk.
+> **Built with Claude.** This app was coded by prompting Claude, Anthropic's AI assistant. It is a personal project, provided as is with no warranty of any kind under the [MIT licence](LICENSE). You install and use it at your own risk.
 
 ---
 
