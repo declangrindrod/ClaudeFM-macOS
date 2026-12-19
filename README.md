@@ -95,6 +95,10 @@ StreamFM checks GitHub for a new version shortly after it opens and once a day a
 
 If YouTube ever refuses to start the stream by itself, a small player window appears after about 8 seconds. One click on its play button starts the music, and the window hides itself again.
 
+### A note on ads
+
+StreamFM plays streams through YouTube's own player and does not block or skip ads. Some stations may run ads now and then, depending on the channel. Since the video is hidden, you would likely hear an ad without seeing a Skip button, so it may simply play to the end before the music carries on. An ad at the very start could occasionally bring up the small player window described above. Clicking the menu bar icon should still pause anything that is playing.
+
 ## How it works
 
 StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
