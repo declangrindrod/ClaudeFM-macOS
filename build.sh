@@ -4,7 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.2.1"
+APP_VERSION="2.3.0"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
@@ -41,6 +41,7 @@ struct Station: Codable {
 
 struct StationList: Codable {
     let stations: [Station]
+    let pool: [Station]?   // hidden streams that only Surprise Me picks from
 }
 
 struct Update {
@@ -57,6 +58,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var activity: NSObjectProtocol?
     var startCheck: DispatchWorkItem?
     var stations: [Station] = []
+    var pool: [Station] = []
+    var randomChoices: [Station]?   // set while a random pick is being tried
+    var surpriseTries = 0
+    var pendingStream: Station?      // an added stream, saved once it plays live
+    var previousKey: String?
     var lastStationsFetch: Date?
     var availableUpdate: Update?
     var isUpdating = false
@@ -64,34 +70,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // MARK: Stations
 
-    /// The chosen station, by its key in stations.json, or "custom" for a pasted link.
+    let defaults = UserDefaults.standard
+
+    /// The chosen station, by its key: a station or pool key from stations.json, or "my-…" for an added stream.
     var stationKey: String {
-        get { UserDefaults.standard.string(forKey: "stationKey") ?? "claude-fm" }
-        set { UserDefaults.standard.set(newValue, forKey: "stationKey") }
+        get { defaults.string(forKey: "stationKey") ?? "claude-fm" }
+        set { defaults.set(newValue, forKey: "stationKey") }
     }
-    var currentStation: Station? { stations.first { $0.key == stationKey } }
-    var stationName: String { stationKey == "custom" ? "Custom stream" : (currentStation?.name ?? "StreamFM") }
-    var videoID: String {
-        if stationKey == "custom" { return UserDefaults.standard.string(forKey: "videoID") ?? defaultVideoID }
-        return currentStation?.id ?? defaultVideoID
+
+    /// Streams added with Add Stream…, saved on this Mac.
+    var myStreams: [Station] {
+        get { (defaults.data(forKey: "myStreams")).flatMap { try? JSONDecoder().decode([Station].self, from: $0) } ?? [] }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "myStreams") }
     }
+    /// Keys of built-in or Surprise Me stations saved as favourites.
+    var favouriteKeys: [String] {
+        get { defaults.stringArray(forKey: "favouriteKeys") ?? [] }
+        set { defaults.set(newValue, forKey: "favouriteKeys") }
+    }
+    /// Keys left out of Surprise Me and Shuffle.
+    var excludedKeys: Set<String> {
+        get { Set(defaults.stringArray(forKey: "excludedKeys") ?? []) }
+        set { defaults.set(Array(newValue).sorted(), forKey: "excludedKeys") }
+    }
+    /// Names chosen with Rename…, by key.
+    var customNames: [String: String] {
+        get { defaults.dictionary(forKey: "customNames") as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: "customNames") }
+    }
+
+    var everyStation: [Station] { stations + pool + myStreams }
+    func station(_ key: String) -> Station? { everyStation.first { $0.key == key } }
+    func name(of key: String) -> String {
+        if let custom = customNames[key], !custom.isEmpty { return custom }
+        if let s = station(key), !s.name.isEmpty { return s.name }
+        return "Live stream"
+    }
+    var favourites: [Station] {
+        favouriteKeys.compactMap { key in (stations + pool).first { $0.key == key } } + myStreams
+    }
+    func isFavourite(_ key: String) -> Bool { key.hasPrefix("my-") || favouriteKeys.contains(key) }
+
+    var currentStation: Station? { station(stationKey) }
+    var stationName: String { name(of: stationKey) }
+    var videoID: String { currentStation?.id ?? defaultVideoID }
 
     /// The last list fetched from GitHub, or the one built into the app.
     func loadStations() {
-        let decoder = JSONDecoder()
-        if let data = UserDefaults.standard.data(forKey: "stationsJSON"),
-           let list = try? decoder.decode(StationList.self, from: data), !list.stations.isEmpty {
-            stations = list.stations
+        if let data = defaults.data(forKey: "stationsJSON"), use(data) {
         } else if let url = Bundle.main.url(forResource: "stations", withExtension: "json"),
-                  let data = try? Data(contentsOf: url),
-                  let list = try? decoder.decode(StationList.self, from: data) {
-            stations = list.stations
+                  let data = try? Data(contentsOf: url) {
+            _ = use(data)
         }
-        // Someone who pasted their own link before stations existed keeps it.
-        if UserDefaults.standard.string(forKey: "stationKey") == nil,
-           let old = UserDefaults.standard.string(forKey: "videoID"), old != defaultVideoID {
-            stationKey = "custom"
+        // Before 2.3 there was one custom stream. It becomes the first saved stream.
+        if stationKey == "custom" || (defaults.string(forKey: "stationKey") == nil && defaults.string(forKey: "videoID") != nil),
+           let id = defaults.string(forKey: "videoID"), id != defaultVideoID {
+            let saved = Station(key: "my-\(id)", name: "", id: id, mood: nil)
+            if !myStreams.contains(where: { $0.id == id }) { myStreams.append(saved) }
+            stationKey = saved.key
+        } else if stationKey == "custom" {
+            stationKey = "claude-fm"
         }
+        defaults.removeObject(forKey: "videoID")
+    }
+
+    @discardableResult
+    func use(_ data: Data) -> Bool {
+        guard let list = try? JSONDecoder().decode(StationList.self, from: data), !list.stations.isEmpty else { return false }
+        stations = list.stations
+        pool = list.pool ?? []
+        return true
     }
 
     /// Fetches the latest station list from GitHub, at most every six hours. Live streams
@@ -102,13 +150,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var request = URLRequest(url: stationsURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         URLSession.shared.dataTask(with: request) { data, response, _ in
-            guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200,
-                  let list = try? JSONDecoder().decode(StationList.self, from: data),
-                  !list.stations.isEmpty else { return }
+            guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200 else { return }
             DispatchQueue.main.async {
                 let before = self.videoID
-                self.stations = list.stations
-                UserDefaults.standard.set(data, forKey: "stationsJSON")
+                guard self.use(data) else { return }
+                self.defaults.set(data, forKey: "stationsJSON")
                 if self.videoID != before { self.reconnect() }   // the station moved to a new link
                 self.updateTooltip()
             }
@@ -120,13 +166,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         switchTo(key)
     }
 
+    /// A random live stream from the built-in stations and the larger hidden pool.
     @objc func surpriseMe() {
-        let others = stations.filter { $0.key != stationKey }
-        if let pick = others.randomElement() ?? stations.randomElement() { switchTo(pick.key) }
+        surpriseTries = 0
+        surpriseFrom(stations + pool)
+    }
+
+    /// A random one of your favourites.
+    @objc func shuffleFavourites() {
+        surpriseTries = 0
+        surpriseFrom(favourites)
+    }
+
+    func surpriseFrom(_ list: [Station]) {
+        let excluded = excludedKeys
+        let choices = list.filter { $0.key != stationKey && !excluded.contains($0.key) }
+        guard let pick = choices.randomElement() else { return }
+        randomChoices = list
+        switchTo(pick.key)
     }
 
     /// Changes station and starts playing it.
     func switchTo(_ key: String) {
+        previousKey = stationKey
         stationKey = key
         setPlaying(false)
         wantsToPlay = true
@@ -139,24 +201,202 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         statusItem?.button?.toolTip = "StreamFM: \(stationName). Click to play or pause, right click for options"
     }
 
-    /// YouTube could not play the station: it may have ended or moved.
+    /// YouTube could not play the station, or it is not a live stream.
     func stationFailed(_ message: String) {
         guard wantsToPlay else { return }
         startCheck?.cancel()
+        let notLive = message == "not live"
+
+        // A random pick that will not play: quietly try another one.
+        if let list = randomChoices, surpriseTries < 5 {
+            surpriseTries += 1
+            surpriseFrom(list)
+            return
+        }
+        randomChoices = nil
         wantsToPlay = false
         setPlaying(false)
+        webView.evaluateJavaScript("fmPause()")
+
+        if let added = pendingStream {
+            pendingStream = nil
+            myStreams = myStreams.filter { $0.key != added.key }
+            stationKey = previousKey ?? "claude-fm"
+            loadPlayer()
+            let alert = NSAlert()
+            alert.messageText = notLive ? "That isn't a live stream" : "That stream won't play"
+            alert.informativeText = notLive
+                ? "StreamFM only plays live streams, such as 24/7 focus and chill music. Find the stream's live link on YouTube and try again."
+                : "YouTube could not play \(added.id) here. It may have ended, or its owner may not allow it outside YouTube."
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+            return
+        }
+
         let code = message.replacingOccurrences(of: "error ", with: "")
         let alert = NSAlert()
         alert.messageText = "\(stationName) isn't playing right now"
-        alert.informativeText = ["100": "YouTube says this stream no longer exists. It may have ended or moved to a new link.",
-                                 "101": "This stream can't be played outside YouTube.",
-                                 "150": "This stream can't be played outside YouTube."][code]
+        alert.informativeText = notLive ? "This stream is no longer live. It may have ended or moved to a new link."
+            : ["100": "YouTube says this stream no longer exists. It may have ended or moved to a new link.",
+               "101": "This stream can't be played outside YouTube.",
+               "150": "This stream can't be played outside YouTube."][code]
             ?? "YouTube could not play this stream (error \(code))."
         alert.addButton(withTitle: "Surprise Me")
         alert.addButton(withTitle: "OK")
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { surpriseMe() }
         refreshStations(force: true)
+    }
+
+    /// The player says what it is playing: refuse anything that is not live, and finish saving an added stream.
+    func received(info json: String) {
+        guard let data = json.data(using: .utf8),
+              let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        if info["isLive"] as? Bool == false { stationFailed("not live"); return }
+        randomChoices = nil
+        let title = Self.tidy(info["title"] as? String ?? "")
+        if let added = pendingStream {
+            pendingStream = nil
+            var list = myStreams
+            list.removeAll { $0.key == added.key }
+            list.append(Station(key: added.key, name: added.name.isEmpty ? title : added.name, id: added.id, mood: nil))
+            myStreams = list
+        } else if stationKey.hasPrefix("my-"), let mine = currentStation, mine.name.isEmpty, !title.isEmpty {
+            myStreams = myStreams.map { $0.key == mine.key ? Station(key: $0.key, name: title, id: $0.id, mood: nil) : $0 }
+        }
+        updateTooltip()
+    }
+
+    /// Keeps the readable start of a YouTube title: no emoji, no "24/7" or "LIVE" tags, no long tails.
+    static func tidy(_ title: String) -> String {
+        let hidden: Set<UInt32> = [0xFE0F, 0x200D]
+        var t = String(String.UnicodeScalarView(title.unicodeScalars.filter {
+            !$0.properties.isEmojiPresentation && $0.properties.generalCategory != .otherSymbol && !hidden.contains($0.value)
+        }))
+        let rules: [(String, String)] = [
+            ("[\\[\\(【][^\\]\\)】]*[\\]\\)】]", " "),       // anything in brackets
+            ("24 ?/ ?7", " "), ("\\b(LIVE|Live|live)\\b", " "),
+        ]
+        for (pattern, with) in rules { t = t.replacingOccurrences(of: pattern, with: with, options: .regularExpression) }
+        // Keep the part before the first separator, such as " | " or " - ".
+        if let cut = t.range(of: "\\s+[|•·–—-]\\s+|\\s*[|•]\\s*|:\\s", options: .regularExpression),
+           !t[..<cut.lowerBound].trimmingCharacters(in: .whitespaces).isEmpty {
+            t = String(t[..<cut.lowerBound])
+        }
+        t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-–—|•·")))
+        if t.count > 40 { t = String(t.prefix(40)).trimmingCharacters(in: .whitespaces) + "…" }
+        return t.isEmpty ? "Live stream" : t
+    }
+
+    // MARK: Station options
+
+    @objc func toggleFavourite(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        if key.hasPrefix("my-") {
+            let alert = NSAlert()
+            alert.messageText = "Remove \(name(of: key)) from your favourites?"
+            alert.informativeText = "You added this stream yourself, so removing it forgets its link. You can add it again with Add Stream…"
+            alert.addButton(withTitle: "Remove")
+            alert.addButton(withTitle: "Cancel")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            myStreams = myStreams.filter { $0.key != key }
+            customNames[key] = nil
+            if stationKey == key { stationKey = "claude-fm"; reconnect() }
+        } else if favouriteKeys.contains(key) {
+            favouriteKeys = favouriteKeys.filter { $0 != key }
+        } else {
+            favouriteKeys = favouriteKeys + [key]
+        }
+    }
+
+    /// Surprise Me always keeps at least this many streams to choose from.
+    let minimumRandomChoices = 10
+
+    @objc func toggleRandom(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        var set = excludedKeys
+        if set.contains(key) {
+            set.remove(key)
+            if defaults.string(forKey: "lastExcluded") == key { defaults.removeObject(forKey: "lastExcluded") }
+        } else {
+            let surprise = (stations + pool).map(\.key)
+            let left = surprise.filter { !set.contains($0) && $0 != key }.count
+            if surprise.contains(key) && left < minimumRandomChoices {
+                let alert = NSAlert()
+                alert.messageText = "Surprise Me needs at least \(minimumRandomChoices) streams"
+                alert.informativeText = "Removing \(name(of: key)) would leave only \(left) to choose from. Add one back first, or choose Reset Random Choices in the Stations menu."
+                NSApp.activate(ignoringOtherApps: true)
+                alert.runModal()
+                return
+            }
+            set.insert(key)
+            defaults.set(key, forKey: "lastExcluded")
+        }
+        excludedKeys = set
+    }
+
+    @objc func undoLastExclusion() {
+        guard let key = defaults.string(forKey: "lastExcluded") else { return }
+        excludedKeys = excludedKeys.subtracting([key])
+        defaults.removeObject(forKey: "lastExcluded")
+    }
+
+    @objc func resetRandomChoices() {
+        excludedKeys = []
+        defaults.removeObject(forKey: "lastExcluded")
+    }
+
+    @objc func openInYouTube(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let s = station(key),
+              let url = URL(string: "https://www.youtube.com/watch?v=\(s.id)") else { return }
+        if key == stationKey && (isPlaying || wantsToPlay) { pause() }   // so it does not play twice
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc func renameStation(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        let alert = NSAlert()
+        alert.messageText = "Rename \(name(of: key))"
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.stringValue = name(of: key)
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Rename")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let new = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        customNames[key] = new.isEmpty ? nil : new
+        updateTooltip()
+    }
+
+    /// Play, Add to Favourites, Remove from Random Choices, Open in YouTube (and Rename… for favourites).
+    func optionsMenu(for key: String, includePlay: Bool) -> NSMenu {
+        let menu = NSMenu()
+        func add(_ title: String, _ action: Selector) {
+            let i = item(title, action)
+            i.representedObject = key
+            menu.addItem(i)
+        }
+        if includePlay {
+            add(key == stationKey && (isPlaying || wantsToPlay) ? "Playing" : "Play", #selector(chooseStation(_:)))
+            menu.addItem(.separator())
+        }
+        add(isFavourite(key) ? "Remove from Favourites" : "Add to Favourites", #selector(toggleFavourite(_:)))
+        if isFavourite(key) { add("Rename…", #selector(renameStation(_:))) }
+        add(excludedKeys.contains(key) ? "Add Back to Random Choices" : "Remove from Random Choices", #selector(toggleRandom(_:)))
+        add("Open in YouTube", #selector(openInYouTube(_:)))
+        return menu
+    }
+
+    func stationEntry(_ s: Station) -> NSMenuItem {
+        let entry = NSMenuItem(title: name(of: s.key), action: nil, keyEquivalent: "")
+        entry.state = s.key == stationKey ? .on : .off
+        entry.toolTip = s.mood
+        entry.submenu = optionsMenu(for: s.key, includePlay: true)
+        return entry
     }
 
     // MARK: Updates
@@ -482,24 +722,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         refreshStations()
         let menu = NSMenu()
         let now = NSMenuItem(title: (isPlaying ? "Playing: " : "Station: ") + stationName, action: nil, keyEquivalent: "")
-        now.isEnabled = false
+        now.submenu = optionsMenu(for: stationKey, includePlay: false)
         menu.addItem(now)
         menu.addItem(item(isPlaying || wantsToPlay ? "Pause" : "Play", #selector(togglePlay)))
         menu.addItem(.separator())
 
         let stationsMenu = NSMenu()
-        for station in stations {
-            let entry = item(station.name, #selector(chooseStation(_:)))
-            entry.representedObject = station.key
-            entry.state = station.key == stationKey ? .on : .off
-            entry.toolTip = station.mood
-            stationsMenu.addItem(entry)
+        for station in stations { stationsMenu.addItem(stationEntry(station)) }
+        let favs = favourites
+        if !favs.isEmpty {
+            stationsMenu.addItem(.separator())
+            let heading = NSMenuItem(title: "Favourites", action: nil, keyEquivalent: "")
+            heading.isEnabled = false
+            stationsMenu.addItem(heading)
+            for station in favs { stationsMenu.addItem(stationEntry(station)) }
         }
         stationsMenu.addItem(.separator())
-        stationsMenu.addItem(item("Surprise Me", #selector(surpriseMe)))
-        let custom = item("Custom Stream…", #selector(changeStream))
-        custom.state = stationKey == "custom" ? .on : .off
-        stationsMenu.addItem(custom)
+        let surprise = item("Surprise Me", #selector(surpriseMe))
+        surprise.toolTip = "A random live focus or chill stream"
+        stationsMenu.addItem(surprise)
+        let shuffle = item("Shuffle Favourites", #selector(shuffleFavourites))
+        shuffle.isEnabled = favs.contains { $0.key != stationKey && !excludedKeys.contains($0.key) }
+        shuffle.toolTip = "A random one of your favourites"
+        stationsMenu.addItem(shuffle)
+        stationsMenu.addItem(item("Add Stream…", #selector(addStream)))
+        if let last = defaults.string(forKey: "lastExcluded"), excludedKeys.contains(last) {
+            stationsMenu.addItem(.separator())
+            stationsMenu.addItem(item("Undo Removing \(name(of: last))", #selector(undoLastExclusion)))
+        }
+        if !excludedKeys.isEmpty {
+            if defaults.string(forKey: "lastExcluded") == nil { stationsMenu.addItem(.separator()) }
+            stationsMenu.addItem(item("Reset Random Choices", #selector(resetRandomChoices)))
+        }
         let stationsItem = NSMenuItem(title: "Stations", action: nil, keyEquivalent: "")
         stationsItem.submenu = stationsMenu
         menu.addItem(stationsItem)
@@ -553,7 +807,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             playerVars: { autoplay: 0, rel: 0, playsinline: 1, origin: location.origin },
             events: {
               onReady: function(){ ready = true; post('ready'); if (want) fmPlay(); },
-              onStateChange: function(e){ post(e.data); },
+              onStateChange: function(e){ post(e.data); if (e.data === 1) info(); },
               onError: function(e){ post('error ' + e.data); }
             }
           });
@@ -564,6 +818,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
           try { var d = player.getDuration(); if (d > 0) player.seekTo(d, true); } catch(e) {}
           player.unMute(); player.setVolume(100); player.playVideo();
         }
+        function info(){ try { var d = player.getVideoData() || {}; post('info ' + JSON.stringify({ isLive: d.isLive, title: d.title })); } catch(e) {} }
         function fmPause(){ want = false; if (ready) player.pauseVideo(); }
         </script></body></html>
         """
@@ -622,7 +877,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         case "1": setPlaying(true)                                  // playing
         case "2", "0": wantsToPlay = false; setPlaying(false)       // paused or ended
         case "ready": if wantsToPlay { webView.evaluateJavaScript("fmPlay()") }
-        default: if body.hasPrefix("error") { stationFailed(body) }  // buffering and cued need nothing
+        default:
+            if body.hasPrefix("error") { stationFailed(body) }      // buffering and cued need nothing
+            else if body.hasPrefix("info ") { received(info: String(body.dropFirst(5))) }
         }
     }
 
@@ -649,22 +906,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
     }
 
-    // Any YouTube stream: paste its link here.
-    @objc func changeStream() {
+    /// Add any live YouTube stream. It is saved to Favourites once it plays live.
+    @objc func addStream() {
         let alert = NSAlert()
-        alert.messageText = "Play a custom stream"
-        alert.informativeText = "Paste the YouTube link of any 24/7 live music stream."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
-        field.stringValue = "https://www.youtube.com/watch?v=\(videoID)"
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Use This Stream")
+        alert.messageText = "Add a live stream"
+        alert.informativeText = "Paste the YouTube link of a 24/7 live stream for focus or chill music. Leave the name empty to use the stream's own title."
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 56))
+        let link = NSTextField(frame: NSRect(x: 0, y: 32, width: 360, height: 24))
+        link.placeholderString = "https://www.youtube.com/watch?v=…"
+        let label = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        label.placeholderString = "Name (optional)"
+        box.addSubview(link)
+        box.addSubview(label)
+        alert.accessoryView = box
+        alert.addButton(withTitle: "Add and Play")
         alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
+        alert.window.initialFirstResponder = link
         NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn,
-              let id = Self.extractID(field.stringValue) else { return }
-        UserDefaults.standard.set(id, forKey: "videoID")
-        switchTo("custom")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard let id = Self.extractID(link.stringValue) else {
+            let bad = NSAlert()
+            bad.messageText = "That doesn't look like a YouTube link"
+            bad.informativeText = "Copy the address of the live stream from YouTube and paste it in."
+            bad.runModal()
+            return
+        }
+        if let known = everyStation.first(where: { $0.id == id }) {
+            if !isFavourite(known.key) { favouriteKeys = favouriteKeys + [known.key] }
+            switchTo(known.key)
+            return
+        }
+        let key = "my-\(id)"
+        pendingStream = Station(key: key, name: label.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), id: id, mood: nil)
+        myStreams = myStreams.filter { $0.key != key } + [pendingStream!]
+        randomChoices = nil
+        switchTo(key)
     }
 
     static func extractID(_ text: String) -> String? {

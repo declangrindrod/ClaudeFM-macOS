@@ -1,8 +1,229 @@
 {
-  "updated": "2026-12-18",
-  "stations": [
-    { "key": "claude-fm", "name": "Claude FM", "mood": "Music for thinking and building", "id": "tRsQsTMvPNg" },
-    { "key": "lofi-girl", "name": "Lofi Girl", "mood": "Lofi hip hop beats to relax and study to", "id": "rFZHOHl-L8A" },
-    { "key": "chillhop", "name": "Chillhop Radio", "mood": "Jazzy and lofi hip hop beats", "id": "5yx6BWlEVcY" }
-  ]
+ "updated": "2026-12-19",
+ "stations": [
+  {
+   "key": "claude-fm",
+   "name": "Claude FM",
+   "mood": "Music for thinking and building",
+   "id": "tRsQsTMvPNg"
+  },
+  {
+   "key": "lofi-girl",
+   "name": "Lofi Girl",
+   "mood": "Lofi hip hop beats to relax and study to",
+   "id": "rFZHOHl-L8A"
+  },
+  {
+   "key": "chillhop",
+   "name": "Chillhop Radio",
+   "mood": "Jazzy and lofi hip hop beats",
+   "id": "5yx6BWlEVcY"
+  }
+ ],
+ "pool": [
+  {
+   "key": "lofi-study-radio",
+   "name": "Lofi Study Radio",
+   "mood": "Lofi hip hop beats to study and focus",
+   "id": "58lz1BgHuXE"
+  },
+  {
+   "key": "lofi-study-session",
+   "name": "Lofi Study Session",
+   "mood": "Chill lofi beats for studying and focus",
+   "id": "RfAkIZxRMWE"
+  },
+  {
+   "key": "deep-focus-lofi",
+   "name": "Deep Focus Lofi",
+   "mood": "Ambient lofi for deep work",
+   "id": "iiCIueZWUaY"
+  },
+  {
+   "key": "lofi-cafe-radio",
+   "name": "Lofi Café Radio",
+   "mood": "Cosy lofi beats with a coffee",
+   "id": "RVnU0PuXPBM"
+  },
+  {
+   "key": "study-music-radio",
+   "name": "Study Music Radio",
+   "mood": "Calm music for long study sessions",
+   "id": "rTGuBCvT6uk"
+  },
+  {
+   "key": "lofi-chillhop-radio",
+   "name": "Lofi Chillhop Radio",
+   "mood": "Laid back chillhop beats",
+   "id": "8pvL59kD3jU"
+  },
+  {
+   "key": "jazz-hop-beats",
+   "name": "Jazz Hop Beats",
+   "mood": "Jazz hop and instrumental hip hop",
+   "id": "xi_lHo9KCo0"
+  },
+  {
+   "key": "chillhop-cafe",
+   "name": "Chillhop Café",
+   "mood": "Jazzy beats for a slow afternoon",
+   "id": "eX0Y877z-wg"
+  },
+  {
+   "key": "chill-beats-radio",
+   "name": "Chill Beats Radio",
+   "mood": "Jazz hop, lofi and hip hop to study and relax",
+   "id": "jtj2EoswM7Y"
+  },
+  {
+   "key": "synthwave-radio",
+   "name": "Synthwave Radio",
+   "mood": "Synthwave beats to chill or game to",
+   "id": "1fO83ufrXL4"
+  },
+  {
+   "key": "chill-synthwave",
+   "name": "Chill Synthwave",
+   "mood": "Retro synths and nostalgic electronic beats",
+   "id": "uCQ84jqqJ4g"
+  },
+  {
+   "key": "night-drive-radio",
+   "name": "Night Drive Radio",
+   "mood": "Calm synthwave and retrowave",
+   "id": "qWmQB6ZI6Z4"
+  },
+  {
+   "key": "neon-diner",
+   "name": "Neon Diner",
+   "mood": "Rainy night synthwave",
+   "id": "JekbG73kL24"
+  },
+  {
+   "key": "smooth-jazz-radio",
+   "name": "Smooth Jazz Radio",
+   "mood": "Chill and smooth jazz",
+   "id": "R3N2M4ybjEQ"
+  },
+  {
+   "key": "midnight-soul-jazz",
+   "name": "Midnight Soul Jazz",
+   "mood": "R&B, soul and jazz for late night focus",
+   "id": "jKzxuLTt5bE"
+  },
+  {
+   "key": "coffee-shop-jazz",
+   "name": "Coffee Shop Jazz",
+   "mood": "Slow lounge jazz",
+   "id": "EtgSr1tmKZE"
+  },
+  {
+   "key": "lounge-jazz",
+   "name": "Lounge Jazz",
+   "mood": "Chill out lounge jazz",
+   "id": "NWr_f_SLWLM"
+  },
+  {
+   "key": "classic-jazz-radio",
+   "name": "Classic Jazz Radio",
+   "mood": "The golden age of jazz",
+   "id": "m0PDvm36TYk"
+  },
+  {
+   "key": "relaxing-jazz",
+   "name": "Relaxing Jazz",
+   "mood": "Easy jazz with a café feel",
+   "id": "zPbD2vcl2R0"
+  },
+  {
+   "key": "jazz-piano-radio",
+   "name": "Jazz Piano Radio",
+   "mood": "Slow jazz piano for work and study",
+   "id": "2_M--dTf7Rk"
+  },
+  {
+   "key": "slow-jazz-piano",
+   "name": "Slow Jazz Piano",
+   "mood": "Soft jazz piano",
+   "id": "PSH5tG4AORA"
+  },
+  {
+   "key": "cozy-jazz-piano",
+   "name": "Cosy Jazz Piano",
+   "mood": "Warm jazz piano",
+   "id": "kJfLL21HRDc"
+  },
+  {
+   "key": "instrumental-piano",
+   "name": "Instrumental Piano",
+   "mood": "Relaxing solo piano",
+   "id": "6mowOmy3vcA"
+  },
+  {
+   "key": "piano-girl-radio",
+   "name": "Piano Girl Radio",
+   "mood": "Soft, emotional piano",
+   "id": "74qWefO9WdM"
+  },
+  {
+   "key": "beautiful-piano",
+   "name": "Beautiful Piano Radio",
+   "mood": "Gentle piano for study and rest",
+   "id": "2du7pxXL97Y"
+  },
+  {
+   "key": "deep-focus-radio",
+   "name": "Deep Focus Radio",
+   "mood": "Ambient music for deep concentration",
+   "id": "6tH1eaEnyMI"
+  },
+  {
+   "key": "ambient-focus",
+   "name": "Ambient Focus",
+   "mood": "Ambient music for coding and reading",
+   "id": "obDdYpBdHwI"
+  },
+  {
+   "key": "ambient-chill",
+   "name": "Ambient Chill",
+   "mood": "Soft ambient textures",
+   "id": "9SFB1Zrk_7E"
+  },
+  {
+   "key": "calm-ambient",
+   "name": "Calm Ambient",
+   "mood": "Calm ambient music for study and rest",
+   "id": "awDAUbScWmM"
+  },
+  {
+   "key": "chillout-radio",
+   "name": "Chillout Radio",
+   "mood": "Calm ambient chillout",
+   "id": "i5uhJ-qi5lA"
+  },
+  {
+   "key": "bossa-nova-cafe",
+   "name": "Bossa Nova Café",
+   "mood": "Bossa nova coffee shop music",
+   "id": "XVZukfHZlyE"
+  },
+  {
+   "key": "cafe-bossa",
+   "name": "Café Bossa",
+   "mood": "Tropical bossa nova and smooth jazz",
+   "id": "1HwdhEydiSk"
+  },
+  {
+   "key": "bossa-nova-nights",
+   "name": "Bossa Nova Nights",
+   "mood": "Bossa nova for night work",
+   "id": "S8w3hg3kKuA"
+  },
+  {
+   "key": "cappuccino-jazzanova",
+   "name": "Cappuccino Jazzanova",
+   "mood": "Chill bossa nova radio",
+   "id": "esWIjRy80fA"
+  }
+ ]
 }

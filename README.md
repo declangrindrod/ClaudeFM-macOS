@@ -14,7 +14,7 @@
   <b>A tiny menu bar app for the Mac that plays 24/7 music streams, sound only.</b><br>
   No window, no Dock icon, no video. One click to play, one click to pause.<br>
   No more scrambling to find which browser window is playing your music.<br>
-  <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any 24/7 music stream on YouTube.</sub>
+  <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any live focus or chill stream on YouTube. No YouTube account needed.</sub>
 </p>
 
 <p align="center">
@@ -35,9 +35,11 @@
   <tr><td>🔴 <b>Always live</b></td><td>Press play after a pause and it jumps to what is on the stream now, not where you left off.</td></tr>
   <tr><td>🎧 <b>Sound only</b></td><td>The video never shows, so it costs you nothing on screen.</td></tr>
   <tr><td>🔁 <b>Reconnect</b></td><td>If the stream stalls, reconnect from the menu without quitting.</td></tr>
-  <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 music streams in a Stations menu, kept up to date from this repository.</td></tr>
-  <tr><td>🎲 <b>Surprise me</b></td><td>Picks a random station for you.</td></tr>
-  <tr><td>🔗 <b>Any 24/7 stream</b></td><td>Paste in any YouTube live music stream and the app plays that instead, and remembers it.</td></tr>
+  <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 focus and chill streams, kept up to date from this repository.</td></tr>
+  <tr><td>🎲 <b>Surprise me</b></td><td>Picks a random live stream from a pool of over 30 focus and chill stations: lofi, jazz, piano, ambient, synthwave and bossa nova.</td></tr>
+  <tr><td>⭐ <b>Favourites</b></td><td>Save any station, rename it, and shuffle between your favourites.</td></tr>
+  <tr><td>🔗 <b>Add your own</b></td><td>Paste in any YouTube live stream and it joins your favourites.</td></tr>
+  <tr><td>👤 <b>No YouTube login</b></td><td>No account needed. Install it and press play.</td></tr>
   <tr><td>⬆️ <b>Updates itself</b></td><td>Checks for a new version once a week, and installs it with one click.</td></tr>
   <tr><td>📂 <b>Moves itself into Applications</b></td><td>Opened from the disk image or anywhere else, it offers to put itself in your Applications folder.</td></tr>
   <tr><td>🚀 <b>Open at login</b></td><td>Optional, so the radio is there every time you start your Mac (macOS 13 or later).</td></tr>
@@ -62,7 +64,7 @@ Coming from the old ClaudeFM app? Install StreamFM once from the download above.
 
 ## Stations
 
-StreamFM plays the Claude FM stream out of the box. Right click the menu bar icon and open **Stations** for more:
+StreamFM only plays live streams of focus and chill music. It is a radio, not a music player. It plays Claude FM out of the box. Right click the menu bar icon and open **Stations** for more:
 
 | Station | Music |
 |---|---|
@@ -70,10 +72,25 @@ StreamFM plays the Claude FM stream out of the box. Right click the menu bar ico
 | **Lofi Girl** | Lofi hip hop beats to relax and study to |
 | **Chillhop Radio** | Jazzy and lofi hip hop beats |
 
-* **Surprise Me** picks a random station other than the one playing.
-* **Custom Stream…** plays any 24/7 music stream on YouTube. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own), and the app remembers it, even after a restart.
+* **Surprise Me** plays a random live stream from the stations above and a larger hidden pool of more than 30 focus and chill streams. If a pick won't play, it quietly tries another.
+* **Shuffle Favourites** plays a random one of your favourites.
+* **Add Stream…** adds any YouTube live stream. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own) and, if you like, a name. Leave the name empty and it uses the stream's own title. Links that aren't live streams are turned away.
 
-Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed. If a station can't play, Claude FM tells you and offers to surprise you with another one.
+Every station has its own little menu. So does the **Playing:** line at the top, which is handy for keeping a stream that Surprise Me found:
+
+| Option | What it does |
+|---|---|
+| **Play** | Switches to that station |
+| **Add to Favourites** | Saves it under Favourites in the Stations menu |
+| **Rename…** | Gives a favourite a name of your choosing |
+| **Remove from Random Choices** | Surprise Me and Shuffle skip it from now on |
+| **Open in YouTube** | Opens the stream in your browser, and pauses StreamFM so it doesn't play twice |
+
+Surprise Me always keeps at least 10 streams to choose from. Changed your mind? **Undo Removing…** brings back the last one you removed, and **Reset Random Choices** brings them all back.
+
+Favourites and your own streams are saved on your Mac only.
+
+Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed. If a station can't play, StreamFM tells you and offers to surprise you with another one.
 
 ## Updates
 
@@ -88,7 +105,9 @@ StreamFM checks GitHub for a new version once a week. When one is out, it asks w
 | Reconnect the stream | Right click → **Reconnect Stream** |
 | Change station | Right click → **Stations** |
 | Random station | Right click → **Stations** → **Surprise Me** |
-| Play any YouTube stream | Right click → **Stations** → **Custom Stream…** |
+| Random favourite | Right click → **Stations** → **Shuffle Favourites** |
+| Add your own stream | Right click → **Stations** → **Add Stream…** |
+| Save, rename or skip a station | Right click → **Stations** → the station's own menu |
 | Update | Right click → **Check for Updates…** |
 | Start with your Mac | Right click → **Open at Login** |
 | Quit | Right click → **Quit StreamFM**, or ⌘Q |
