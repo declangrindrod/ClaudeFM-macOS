@@ -60,6 +60,9 @@ If you open StreamFM straight from the disk image, or from anywhere outside Appl
 > [!NOTE]
 > The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the StreamFM message. You only need to do this once.
 
+> [!WARNING]
+> **Built with Claude.** This app was coded by prompting Claude, Anthropic's AI assistant. It is a personal project, provided as is with no warranty of any kind under the [MIT licence](LICENSE). You install and use it at your own risk.
+
 ## Stations
 
 StreamFM only plays live streams of focus and chill music. It is a radio, not a music player. It plays Claude FM out of the box. Right click the menu bar icon and open **Stations** for more:
@@ -148,9 +151,6 @@ If StreamFM keeps you company while you work, you can buy me a coffee on Ko-fi. 
 <p align="center">
   <a href="https://ko-fi.com/declangrindrod"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Buy me a coffee on Ko-fi"></a>
 </p>
-
-> [!WARNING]
-> **Built with Claude.** This app was coded by prompting Claude, Anthropic's AI assistant. It is a personal project, provided as is with no warranty of any kind under the [MIT licence](LICENSE). You install and use it at your own risk.
 
 ---
 
