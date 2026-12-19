@@ -88,7 +88,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var previousKey: String?
     var availableUpdate: Update?
     var isUpdating = false
-    var dailyTimer: Timer?
 
     // MARK: Stations
 
@@ -437,9 +436,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // MARK: Radio Browser
 
     /// Fetches well liked focus and chill stations from Radio Browser once a week, for Surprise Me.
-    func refreshRadioBrowser() {
+    func refreshRadioBrowser(fetch: Bool = true) {
         if let data = defaults.data(forKey: "radioBrowserJSON"),
            let saved = try? JSONDecoder().decode([Station].self, from: data) { radioBrowser = saved }
+        guard fetch else { return }
         if let last = defaults.object(forKey: "radioBrowserFetched") as? Date,
            Date().timeIntervalSince(last) < 7 * 24 * 3600, !radioBrowser.isEmpty { return }
         fetchRadioBrowser(servers: radioBrowserServers)
@@ -680,17 +680,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         updateIcon()
         updateTooltip()
         loadPlayer()
+
+        // No timer runs in the background. The weekly checks happen when the app opens,
+        // when the Mac wakes from sleep and when you open the menu, and each one only
+        // goes online if a week has passed since it last did.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.weeklyChecks() }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification,
+                                                          object: nil, queue: .main) { _ in
+            // Give the Wi-Fi a moment to reconnect after waking.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { self.weeklyChecks() }
+        }
+        refreshRadioBrowser(fetch: false)   // the saved list, so Surprise Me has it straight away
+    }
+
+    /// The update check, the station list and the Radio Browser list, each at most once a week.
+    func weeklyChecks() {
+        weeklyUpdateCheck()
         refreshStations()
         refreshRadioBrowser()
-
-        // Look for a new version once a week: shortly after launch if a week has passed, and
-        // otherwise when the daily timer finds the week is up. Check for Updates… works at any time.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.weeklyUpdateCheck() }
-        dailyTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
-            self.weeklyUpdateCheck()
-            self.refreshStations()
-            self.refreshRadioBrowser()
-        }
     }
 
     // MARK: Coming from Claude FM
@@ -815,7 +822,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func buildMenu() -> NSMenu {
-        refreshStations()
+        weeklyChecks()
         let menu = NSMenu()
         let now = NSMenuItem(title: (isPlaying ? "Playing: " : "Station: ") + stationName, action: nil, keyEquivalent: "")
         now.submenu = optionsMenu(for: stationKey, includePlay: false)
