@@ -13,6 +13,7 @@
 <p align="center">
   <b>A tiny menu bar app for the Mac that plays 24/7 music streams, sound only.</b><br>
   No window, no Dock icon, no video. One click to play, one click to pause.<br>
+  No more scrambling to find which browser window is playing your music.<br>
   <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any 24/7 music stream on YouTube.</sub>
 </p>
 
