@@ -4,7 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.4.0"
+APP_VERSION="2.4.1"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
@@ -436,12 +436,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // MARK: Radio Browser
 
-    /// Fetches well liked focus and chill stations from Radio Browser once a day, for Surprise Me.
+    /// Fetches well liked focus and chill stations from Radio Browser once a week, for Surprise Me.
     func refreshRadioBrowser() {
         if let data = defaults.data(forKey: "radioBrowserJSON"),
            let saved = try? JSONDecoder().decode([Station].self, from: data) { radioBrowser = saved }
         if let last = defaults.object(forKey: "radioBrowserFetched") as? Date,
-           Date().timeIntervalSince(last) < 24 * 3600, !radioBrowser.isEmpty { return }
+           Date().timeIntervalSince(last) < 7 * 24 * 3600, !radioBrowser.isEmpty { return }
         fetchRadioBrowser(servers: radioBrowserServers)
     }
 
