@@ -161,7 +161,7 @@ bash build.sh
 
 The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The version number is `APP_VERSION` at the top of `build.sh`.
 
-Every push to `main` that changes the app makes GitHub build `StreamFM.dmg` on a Mac and attach it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
+Builds are started by hand from the repository's **Actions** tab (**Build DMG** → **Run workflow**). GitHub then builds `StreamFM.dmg` on a Mac and attaches it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
 
 </details>
 

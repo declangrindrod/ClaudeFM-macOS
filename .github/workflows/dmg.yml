@@ -1,16 +1,7 @@
 name: Build DMG
 
 on:
-  push:
-    branches: [main]
-    # Changes that do not affect the app itself do not need a new build.
-    paths-ignore:
-      - README.md
-      - LICENSE
-      - stations.json
-      - art/banner.png
-      - art/installer.png
-      - .github/FUNDING.yml
+  # Builds only when started by hand: Actions → Build DMG → Run workflow.
   workflow_dispatch:
 
 permissions:
