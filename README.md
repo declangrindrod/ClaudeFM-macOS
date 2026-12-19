@@ -14,7 +14,7 @@
   <b>A tiny menu bar app for the Mac that plays 24/7 focus and chill music streams, sound only.</b><br>
   No window, no Dock icon, no video. One click to play, one click to pause.<br>
   No more scrambling to find which browser window is playing your music.<br>
-  <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any live focus or chill stream on YouTube. No YouTube account needed.</sub>
+  <sub>Made for the Claude FM live stream, which plays out of the box, and it plays live focus and chill streams from YouTube and internet radio. No account needed.</sub>
 </p>
 
 <p align="center">
@@ -35,11 +35,11 @@
   <tr><td>🔴 <b>Always live</b></td><td>Press play after a pause and it jumps to what is on the stream now, not where you left off.</td></tr>
   <tr><td>🎧 <b>Sound only</b></td><td>The video never shows, so it costs you nothing on screen.</td></tr>
   <tr><td>🔁 <b>Reconnect</b></td><td>If the stream stalls, reconnect from the menu without quitting.</td></tr>
-  <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 focus and chill streams, kept up to date from this repository.</td></tr>
-  <tr><td>🎲 <b>Surprise Me</b></td><td>Picks a random live stream from a pool of over 30 focus and chill stations: lofi, jazz, piano, ambient, synthwave and bossa nova.</td></tr>
+  <tr><td>📡 <b>Stations</b></td><td>Claude FM, other well known 24/7 YouTube streams and SomaFM's internet radio channels, kept up to date from this repository.</td></tr>
+  <tr><td>🎲 <b>Surprise Me</b></td><td>Picks a random live stream: over 30 hidden YouTube streams (lofi, jazz, piano, ambient, synthwave and bossa nova) plus well liked internet radio stations from Radio Browser.</td></tr>
   <tr><td>⭐ <b>Favourites</b></td><td>Save any station, rename it, and shuffle between your favourites.</td></tr>
-  <tr><td>🔗 <b>Add your own</b></td><td>Paste in any YouTube live stream and it joins your favourites.</td></tr>
-  <tr><td>👤 <b>No YouTube login</b></td><td>No account needed. Install it and press play.</td></tr>
+  <tr><td>🔗 <b>Add your own</b></td><td>Paste in any YouTube live stream or internet radio address and it joins your favourites.</td></tr>
+  <tr><td>👤 <b>No login</b></td><td>No YouTube or other account needed. Install it and press play.</td></tr>
   <tr><td>⬆️ <b>Updates itself</b></td><td>Checks for a new version once a week, and installs it with one click.</td></tr>
   <tr><td>📂 <b>Moves itself into Applications</b></td><td>Opened from the disk image or anywhere else, it offers to put itself in your Applications folder.</td></tr>
   <tr><td>🚀 <b>Open at login</b></td><td>Optional, so the radio is there every time you start your Mac (macOS 13 or later).</td></tr>
@@ -72,10 +72,11 @@ StreamFM only plays live streams of focus and chill music. It is a radio, not a 
 | **Claude FM** | Music for thinking and building |
 | **Lofi Girl** | Lofi hip hop beats to relax and study to |
 | **Chillhop Radio** | Jazzy and lofi hip hop beats |
+| **SomaFM** | A submenu of 12 [SomaFM](https://somafm.com) internet radio channels, such as Groove Salad, Drone Zone and Fluid. Listener supported and without adverts |
 
-* **Surprise Me** plays a random live stream from the stations above and a larger hidden pool of more than 30 focus and chill streams. If a pick won't play, it quietly tries another.
+* **Surprise Me** plays a random live stream from the stations above, a larger hidden pool of more than 30 YouTube streams, and well liked lofi, chillout, ambient, downtempo, lounge and chillhop stations from [Radio Browser](https://www.radio-browser.info), a free, open directory of internet radio. If a pick won't play, it quietly tries another.
 * **Shuffle Favourites** plays a random one of your favourites.
-* **Add Stream…** adds any YouTube live stream. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own) and, if you like, a name. Leave the name empty and it uses the stream's own title. Links that aren't live streams are turned away.
+* **Add Stream…** adds any YouTube live stream or internet radio station. Paste a YouTube link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own) or a radio stream address, and, if you like, a name. Leave the name empty and it uses the stream's own title. YouTube links that aren't live streams are turned away.
 
 Favourites and your own streams are saved on your Mac only.
 
@@ -92,7 +93,7 @@ Every station has its own little menu. So does the **Playing:** line at the top,
 | **Add to Favourites** | Saves it under Favourites in the Stations menu |
 | **Rename…** | Gives a favourite a name of your choosing |
 | **Remove from Random Choices** | Surprise Me and Shuffle skip it from now on |
-| **Open in YouTube** | Opens the stream in your browser, and pauses StreamFM so it doesn't play twice |
+| **Open in YouTube** or **Open Station Website** | Opens the stream or the station's website in your browser, and pauses StreamFM if it's playing that station, so it doesn't play twice |
 
 Surprise Me always keeps at least 10 streams to choose from. Changed your mind? **Undo Removing…** brings back the last one you removed, and **Reset Random Choices** brings them all back.
 
@@ -127,14 +128,14 @@ StreamFM checks GitHub for a new version once a week. When one is out, it asks w
 <details>
 <summary><b>A note on ads</b></summary>
 
-StreamFM plays streams through YouTube's own player and does not block or skip ads. Some stations may run ads now and then, depending on the channel. Since the video is hidden, you would likely hear an ad without seeing a Skip button, so it may simply play to the end before the music carries on. An ad at the very start could occasionally bring up the small player window described above. Clicking the menu bar icon should still pause anything that is playing.
+StreamFM plays YouTube streams through YouTube's own player and does not block or skip ads. SomaFM has no adverts, and other radio stations may have their own. Some YouTube stations may run ads now and then, depending on the channel. Since the video is hidden, you would likely hear an ad without seeing a Skip button, so it may simply play to the end before the music carries on. An ad at the very start could occasionally bring up the small player window described above. Clicking the menu bar icon should still pause anything that is playing.
 
 </details>
 
 <details>
 <summary><b>How it works</b></summary>
 
-StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
+StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays YouTube streams through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Internet radio plays straight through macOS's own audio player (`AVPlayer`), with no web page at all. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, Surprise Me's radio stations come from the Radio Browser directory once a day, and updates come from this repository's releases.
 
 Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed.
 
@@ -175,5 +176,5 @@ If StreamFM keeps you company while you work, you can buy me a coffee on Ko-fi. 
 ---
 
 <p align="center">
-  <sub>An unofficial player. The streams and their music belong to their owners, and every stream is played through YouTube's own embedded player.</sub>
+  <sub>An unofficial player, not affiliated with YouTube, SomaFM or Radio Browser. The streams and their music belong to their owners. YouTube streams play through YouTube's own embedded player, and radio stations through their own public streams.</sub>
 </p>

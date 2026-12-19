@@ -225,5 +225,91 @@
    "mood": "Chill bossa nova radio",
    "id": "esWIjRy80fA"
   }
+ ],
+ "radio": [
+  {
+   "key": "soma-groovesalad",
+   "name": "Groove Salad",
+   "mood": "Ambient and downtempo beats and grooves",
+   "id": "https://ice1.somafm.com/groovesalad-128-mp3",
+   "homepage": "https://somafm.com/groovesalad/"
+  },
+  {
+   "key": "soma-dronezone",
+   "name": "Drone Zone",
+   "mood": "Atmospheric ambient textures with minimal beats",
+   "id": "https://ice1.somafm.com/dronezone-128-mp3",
+   "homepage": "https://somafm.com/dronezone/"
+  },
+  {
+   "key": "soma-deepspaceone",
+   "name": "Deep Space One",
+   "mood": "Deep ambient electronic and space music",
+   "id": "https://ice1.somafm.com/deepspaceone-128-mp3",
+   "homepage": "https://somafm.com/deepspaceone/"
+  },
+  {
+   "key": "soma-spacestation",
+   "name": "Space Station Soma",
+   "mood": "Spaced out ambient and mid tempo electronica",
+   "id": "https://ice1.somafm.com/spacestation-128-mp3",
+   "homepage": "https://somafm.com/spacestation/"
+  },
+  {
+   "key": "soma-synphaera",
+   "name": "Synphaera Radio",
+   "mood": "Modern electronic ambient and space music",
+   "id": "https://ice1.somafm.com/synphaera-128-mp3",
+   "homepage": "https://somafm.com/synphaera/"
+  },
+  {
+   "key": "soma-fluid",
+   "name": "Fluid",
+   "mood": "Instrumental hip hop and future soul",
+   "id": "https://ice1.somafm.com/fluid-128-mp3",
+   "homepage": "https://somafm.com/fluid/"
+  },
+  {
+   "key": "soma-lush",
+   "name": "Lush",
+   "mood": "Mellow vocals with an electronic touch",
+   "id": "https://ice1.somafm.com/lush-128-mp3",
+   "homepage": "https://somafm.com/lush/"
+  },
+  {
+   "key": "soma-secretagent",
+   "name": "Secret Agent",
+   "mood": "Lounge and downtempo with a spy film feel",
+   "id": "https://ice1.somafm.com/secretagent-128-mp3",
+   "homepage": "https://somafm.com/secretagent/"
+  },
+  {
+   "key": "soma-illstreet",
+   "name": "Illinois Street Lounge",
+   "mood": "Classic lounge and exotica",
+   "id": "https://ice1.somafm.com/illstreet-128-mp3",
+   "homepage": "https://somafm.com/illstreet/"
+  },
+  {
+   "key": "soma-bossa",
+   "name": "Bossa Beyond",
+   "mood": "Bossa nova, samba and Brazilian chill",
+   "id": "https://ice1.somafm.com/bossa-128-mp3",
+   "homepage": "https://somafm.com/bossa/"
+  },
+  {
+   "key": "soma-sonicuniverse",
+   "name": "Sonic Universe",
+   "mood": "Modern and transcending jazz",
+   "id": "https://ice1.somafm.com/sonicuniverse-128-mp3",
+   "homepage": "https://somafm.com/sonicuniverse/"
+  },
+  {
+   "key": "soma-beatblender",
+   "name": "Beat Blender",
+   "mood": "Deep house and downtempo chill",
+   "id": "https://ice1.somafm.com/beatblender-128-mp3",
+   "homepage": "https://somafm.com/beatblender/"
+  }
  ]
 }

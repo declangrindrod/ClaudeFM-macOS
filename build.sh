@@ -4,7 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.3.0"
+APP_VERSION="2.4.0"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
@@ -25,6 +25,7 @@ printf 'let defaultVideoID = "%s"\n' "$VIDEO_ID" > "$WORK/config.swift"
 cat > "$WORK/main.swift" <<'SWIFT'
 import Cocoa
 import WebKit
+import AVFoundation
 import ServiceManagement
 
 let repo = "declangrindrod/StreamFM-macOS"
@@ -32,16 +33,34 @@ let stationsURL = URL(string: "https://raw.githubusercontent.com/\(repo)/main/st
 let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!
 let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
 
+/// A YouTube live stream (id is its 11 character video ID) or an internet radio station
+/// (id is its stream address, starting with http).
 struct Station: Codable {
     let key: String
     let name: String
     let id: String
     let mood: String?
+    var homepage: String? = nil
+    var isRadio: Bool { id.hasPrefix("http") }
 }
 
 struct StationList: Codable {
     let stations: [Station]
-    let pool: [Station]?   // hidden streams that only Surprise Me picks from
+    let pool: [Station]?    // hidden YouTube streams that only Surprise Me picks from
+    let radio: [Station]?   // SomaFM channels, shown in their own menu
+}
+
+/// Radio Browser (radio-browser.info): a free, open directory of internet radio stations.
+let radioBrowserServers = ["de1.api.radio-browser.info", "nl1.api.radio-browser.info", "at1.api.radio-browser.info"]
+let radioBrowserTags = ["lofi", "chillout", "ambient", "downtempo", "lounge", "chillhop"]
+
+struct RadioBrowserStation: Codable {
+    let stationuuid: String
+    let name: String
+    let url_resolved: String
+    let homepage: String?
+    let codec: String?
+    let lastcheckok: Int?
 }
 
 struct Update {
@@ -59,6 +78,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var startCheck: DispatchWorkItem?
     var stations: [Station] = []
     var pool: [Station] = []
+    var soma: [Station] = []
+    var radioBrowser: [Station] = []
+    var radioPlayer: AVPlayer?
+    var radioObservers: [NSKeyValueObservation] = []
     var randomChoices: [Station]?   // set while a random pick is being tried
     var surpriseTries = 0
     var pendingStream: Station?      // an added stream, saved once it plays live
@@ -99,7 +122,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         set { defaults.set(newValue, forKey: "customNames") }
     }
 
-    var everyStation: [Station] { stations + pool + myStreams }
+    var everyStation: [Station] { stations + soma + pool + radioBrowser + myStreams }
+    /// Everything Surprise Me can pick from.
+    var surpriseList: [Station] { stations + soma + pool + radioBrowser }
     func station(_ key: String) -> Station? { everyStation.first { $0.key == key } }
     func name(of key: String) -> String {
         if let custom = customNames[key], !custom.isEmpty { return custom }
@@ -107,9 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return "Live stream"
     }
     var favourites: [Station] {
-        favouriteKeys.compactMap { key in (stations + pool).first { $0.key == key } } + myStreams
+        favouriteKeys.compactMap { key in (stations + soma + pool).first { $0.key == key } } + myStreams
     }
-    func isFavourite(_ key: String) -> Bool { key.hasPrefix("my-") || favouriteKeys.contains(key) }
+    func isFavourite(_ key: String) -> Bool { favouriteKeys.contains(key) || myStreams.contains { $0.key == key } }
 
     var currentStation: Station? { station(stationKey) }
     var stationName: String { name(of: stationKey) }
@@ -139,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let list = try? JSONDecoder().decode(StationList.self, from: data), !list.stations.isEmpty else { return false }
         stations = list.stations
         pool = list.pool ?? []
+        soma = list.radio ?? []
         return true
     }
 
@@ -169,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     /// A random live stream from the built-in stations and the larger hidden pool.
     @objc func surpriseMe() {
         surpriseTries = 0
-        surpriseFrom(stations + pool)
+        surpriseFrom(surpriseList)
     }
 
     /// A random one of your favourites.
@@ -227,7 +253,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             alert.messageText = notLive ? "That isn't a live stream" : "That stream won't play"
             alert.informativeText = notLive
                 ? "StreamFM only plays live streams, such as 24/7 focus and chill music. Find the stream's live link on YouTube and try again."
-                : "YouTube could not play \(added.id) here. It may have ended, or its owner may not allow it outside YouTube."
+                : (added.isRadio ? "The station at \(added.id) isn't answering. Check the address and try again."
+                   : "YouTube could not play \(added.id) here. It may have ended, or its owner may not allow it outside YouTube.")
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
             return
@@ -237,7 +264,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let alert = NSAlert()
         alert.messageText = "\(stationName) isn't playing right now"
         alert.informativeText = notLive ? "This stream is no longer live. It may have ended or moved to a new link."
-            : ["100": "YouTube says this stream no longer exists. It may have ended or moved to a new link.",
+            : ["radio": "This station isn't answering right now. It may be down for a while, or it may have moved.",
+               "100": "YouTube says this stream no longer exists. It may have ended or moved to a new link.",
                "101": "This stream can't be played outside YouTube.",
                "150": "This stream can't be played outside YouTube."][code]
             ?? "YouTube could not play this stream (error \(code))."
@@ -293,7 +321,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc func toggleFavourite(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
-        if key.hasPrefix("my-") {
+        if key.hasPrefix("rb-"), !isFavourite(key), let s = station(key) {
+            myStreams = myStreams + [s]
+        } else if key.hasPrefix("rb-") {
+            myStreams = myStreams.filter { $0.key != key }
+        } else if key.hasPrefix("my-") {
             let alert = NSAlert()
             alert.messageText = "Remove \(name(of: key)) from your favourites?"
             alert.informativeText = "You added this stream yourself, so removing it forgets its link. You can add it again with Add Stream…"
@@ -321,7 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             set.remove(key)
             if defaults.string(forKey: "lastExcluded") == key { defaults.removeObject(forKey: "lastExcluded") }
         } else {
-            let surprise = (stations + pool).map(\.key)
+            let surprise = surpriseList.map(\.key)
             let left = surprise.filter { !set.contains($0) && $0 != key }.count
             if surprise.contains(key) && left < minimumRandomChoices {
                 let alert = NSAlert()
@@ -350,7 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc func openInYouTube(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String, let s = station(key),
-              let url = URL(string: "https://www.youtube.com/watch?v=\(s.id)") else { return }
+              let url = URL(string: s.isRadio ? (s.homepage ?? "") : "https://www.youtube.com/watch?v=\(s.id)") else { return }
         if key == stationKey && (isPlaying || wantsToPlay) { pause() }   // so it does not play twice
         NSWorkspace.shared.open(url)
     }
@@ -387,7 +419,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         add(isFavourite(key) ? "Remove from Favourites" : "Add to Favourites", #selector(toggleFavourite(_:)))
         if isFavourite(key) { add("Rename…", #selector(renameStation(_:))) }
         add(excludedKeys.contains(key) ? "Add Back to Random Choices" : "Remove from Random Choices", #selector(toggleRandom(_:)))
-        add("Open in YouTube", #selector(openInYouTube(_:)))
+        if let s = station(key) {
+            if !s.isRadio { add("Open in YouTube", #selector(openInYouTube(_:))) }
+            else if let home = s.homepage, home.hasPrefix("http") { add("Open Station Website", #selector(openInYouTube(_:))) }
+        }
         return menu
     }
 
@@ -397,6 +432,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         entry.toolTip = s.mood
         entry.submenu = optionsMenu(for: s.key, includePlay: true)
         return entry
+    }
+
+    // MARK: Radio Browser
+
+    /// Fetches well liked focus and chill stations from Radio Browser once a day, for Surprise Me.
+    func refreshRadioBrowser() {
+        if let data = defaults.data(forKey: "radioBrowserJSON"),
+           let saved = try? JSONDecoder().decode([Station].self, from: data) { radioBrowser = saved }
+        if let last = defaults.object(forKey: "radioBrowserFetched") as? Date,
+           Date().timeIntervalSince(last) < 24 * 3600, !radioBrowser.isEmpty { return }
+        fetchRadioBrowser(servers: radioBrowserServers)
+    }
+
+    func fetchRadioBrowser(servers: [String]) {
+        guard let server = servers.first else { return }
+        let group = DispatchGroup()
+        var found: [RadioBrowserStation] = []
+        var reached = false
+        let lock = NSLock()
+        for tag in radioBrowserTags {
+            var parts = URLComponents()
+            parts.scheme = "https"
+            parts.host = server
+            parts.path = "/json/stations/search"
+            parts.queryItems = [URLQueryItem(name: "tag", value: tag), URLQueryItem(name: "hidebroken", value: "true"),
+                                URLQueryItem(name: "order", value: "votes"), URLQueryItem(name: "reverse", value: "true"),
+                                URLQueryItem(name: "limit", value: "15")]
+            guard let url = parts.url else { continue }
+            group.enter()
+            URLSession.shared.dataTask(with: radioBrowserRequest(url)) { data, response, _ in
+                defer { group.leave() }
+                guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200,
+                      let list = try? JSONDecoder().decode([RadioBrowserStation].self, from: data) else { return }
+                lock.lock(); found += list; reached = true; lock.unlock()
+            }.resume()
+        }
+        group.notify(queue: .main) {
+            guard reached else { self.fetchRadioBrowser(servers: Array(servers.dropFirst())); return }
+            var seen = Set<String>()
+            var list: [Station] = []
+            for r in found where r.lastcheckok != 0 && r.url_resolved.hasPrefix("http")
+                && ["MP3", "AAC", "AAC+"].contains((r.codec ?? "").uppercased()) {
+                let name = Self.tidy(r.name)
+                guard name != "Live stream", seen.insert(name.lowercased()).inserted else { continue }
+                list.append(Station(key: "rb-\(r.stationuuid)", name: name, id: r.url_resolved,
+                                    mood: "Internet radio from Radio Browser", homepage: r.homepage))
+            }
+            guard !list.isEmpty else { return }
+            self.radioBrowser = Array(list.prefix(60))
+            self.defaults.set(try? JSONEncoder().encode(self.radioBrowser), forKey: "radioBrowserJSON")
+            self.defaults.set(Date(), forKey: "radioBrowserFetched")
+        }
+    }
+
+    /// Radio Browser asks apps to say who they are.
+    func radioBrowserRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.setValue("StreamFM/\(appVersion)", forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    /// Radio Browser counts a listen when an app asks for the station's address.
+    func countRadioBrowserListen(_ key: String) {
+        guard key.hasPrefix("rb-"), let url = URL(string: "https://\(radioBrowserServers[0])/json/url/\(key.dropFirst(3))") else { return }
+        URLSession.shared.dataTask(with: radioBrowserRequest(url)).resume()
     }
 
     // MARK: Updates
@@ -587,6 +687,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         updateTooltip()
         loadPlayer()
         refreshStations()
+        refreshRadioBrowser()
 
         // Look for a new version once a week: shortly after launch if a week has passed, and
         // otherwise when the daily timer finds the week is up. Check for Updates… works at any time.
@@ -594,6 +695,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         dailyTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
             self.weeklyUpdateCheck()
             self.refreshStations()
+            self.refreshRadioBrowser()
         }
     }
 
@@ -729,6 +831,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let stationsMenu = NSMenu()
         for station in stations { stationsMenu.addItem(stationEntry(station)) }
+        if !soma.isEmpty {
+            let somaMenu = NSMenu()
+            for station in soma { somaMenu.addItem(stationEntry(station)) }
+            let somaItem = NSMenuItem(title: "SomaFM", action: nil, keyEquivalent: "")
+            somaItem.state = soma.contains { $0.key == stationKey } ? .on : .off
+            somaItem.toolTip = "Listener supported internet radio from San Francisco, without adverts"
+            somaItem.submenu = somaMenu
+            stationsMenu.addItem(somaItem)
+        }
         let favs = favourites
         if !favs.isEmpty {
             stationsMenu.addItem(.separator())
@@ -790,6 +901,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // MARK: Playback
 
     func loadPlayer() {
+        if let s = currentStation, s.isRadio {
+            webView.loadHTMLString("<html></html>", baseURL: nil)
+            startRadio(s, play: wantsToPlay)
+            return
+        }
+        stopRadio()
         let html = """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width">
         <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -830,26 +947,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func play() {
         wantsToPlay = true
-        // Jumps to the live point, so after a pause you hear what is on now.
-        webView.evaluateJavaScript("fmPlay()")
+        if let s = currentStation, s.isRadio {
+            startRadio(s, play: true)   // a fresh connection, so you hear what is on now
+        } else {
+            // Jumps to the live point, so after a pause you hear what is on now.
+            webView.evaluateJavaScript("fmPlay()")
+        }
         scheduleStartCheck()
+    }
+
+    // MARK: Internet radio
+
+    func startRadio(_ s: Station, play: Bool) {
+        stopRadio()
+        guard let url = URL(string: s.id) else { return }
+        let item = AVPlayerItem(url: url)
+        let player = AVPlayer(playerItem: item)
+        radioObservers = [
+            player.observe(\.timeControlStatus) { [weak self] p, _ in
+                DispatchQueue.main.async { self?.radioStatusChanged(p) }
+            },
+            item.observe(\.status) { [weak self] i, _ in
+                DispatchQueue.main.async { if i.status == .failed { self?.stationFailed("error radio") } }
+            },
+        ]
+        radioPlayer = player
+        if play { player.play() }
+    }
+
+    func stopRadio() {
+        radioObservers.forEach { $0.invalidate() }
+        radioObservers = []
+        radioPlayer?.pause()
+        radioPlayer = nil
+    }
+
+    func radioStatusChanged(_ player: AVPlayer) {
+        guard player === radioPlayer, player.timeControlStatus == .playing, !isPlaying else { return }
+        setPlaying(true)
+        randomChoices = nil
+        countRadioBrowserListen(stationKey)
+        if let added = pendingStream {
+            pendingStream = nil
+            let name = added.name.isEmpty ? (URL(string: added.id)?.host ?? "Internet radio") : added.name
+            myStreams = myStreams.filter { $0.key != added.key } + [Station(key: added.key, name: name, id: added.id, mood: nil)]
+        }
+        updateTooltip()
     }
 
     func scheduleStartCheck() {
         startCheck?.cancel()
         let check = DispatchWorkItem { [weak self] in
             guard let self = self, self.wantsToPlay, !self.isPlaying else { return }
+            if self.currentStation?.isRadio == true { self.stationFailed("error radio"); return }
             // YouTube would not start by itself: show the player so one click on it starts the music.
             NSApp.activate(ignoringOtherApps: true)
             self.window.makeKeyAndOrderFront(nil)
         }
         startCheck = check
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: check)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (currentStation?.isRadio == true ? 15 : 8), execute: check)
     }
 
     func pause() {
         wantsToPlay = false
         startCheck?.cancel()
+        radioPlayer?.pause()
         webView.evaluateJavaScript("fmPause()")
         setPlaying(false)
     }
@@ -910,7 +1072,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func addStream() {
         let alert = NSAlert()
         alert.messageText = "Add a live stream"
-        alert.informativeText = "Paste the YouTube link of a 24/7 live stream for focus or chill music. Leave the name empty to use the stream's own title."
+        alert.informativeText = "Paste the YouTube link of a 24/7 live stream, or the address of an internet radio stream, for focus or chill music. Leave the name empty to use the stream's own title."
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 56))
         let link = NSTextField(frame: NSRect(x: 0, y: 32, width: 360, height: 24))
         link.placeholderString = "https://www.youtube.com/watch?v=…"
@@ -924,10 +1086,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         alert.window.initialFirstResponder = link
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        guard let id = Self.extractID(link.stringValue) else {
+        let typed = link.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let radio = Self.extractID(typed) == nil && typed.range(of: "^https?://[^ ]+$", options: .regularExpression) != nil
+        guard let id = radio ? typed : Self.extractID(typed) else {
             let bad = NSAlert()
-            bad.messageText = "That doesn't look like a YouTube link"
-            bad.informativeText = "Copy the address of the live stream from YouTube and paste it in."
+            bad.messageText = "That doesn't look like a stream link"
+            bad.informativeText = "Copy the address of a live stream on YouTube, or of an internet radio stream, and paste it in."
             bad.runModal()
             return
         }
@@ -936,7 +1100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             switchTo(known.key)
             return
         }
-        let key = "my-\(id)"
+        let key = "my-\(radio ? String(abs(id.hashValue)) : id)"
         pendingStream = Station(key: key, name: label.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), id: id, mood: nil)
         myStreams = myStreams.filter { $0.key != key } + [pendingStream!]
         randomChoices = nil
@@ -1013,6 +1177,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$APP_VERSION</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoadsForMedia</key><true/></dict>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleIconFile</key><string>AppIcon</string>
