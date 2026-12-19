@@ -29,19 +29,19 @@
 
 ## Features
 
-| | |
-|---|---|
-| 📻 **Lives in your menu bar** | A small radio icon at the top of your screen. No Dock icon, no windows to manage. |
-| ▶️ **One click play and pause** | Click the icon to start. It turns into a sound wave while music plays. Click again to pause. |
-| 🔴 **Always live** | Press play after a pause and it jumps to what is on the stream now, not where you left off. |
-| 🎧 **Sound only** | The video never shows, so it costs you nothing on screen. |
-| 🔁 **Reconnect** | If the stream stalls, reconnect from the menu without quitting. |
-| 📡 **Stations** | Claude FM plus other well known 24/7 music streams in a Stations menu, kept up to date from this repository. |
-| 🎲 **Surprise me** | Picks a random station for you. |
-| 🔗 **Any 24/7 stream** | Paste in any YouTube live music stream and the app plays that instead, and remembers it. |
-| ⬆️ **Updates itself** | Checks for a new version once a day, and installs it with one click. |
-| 📂 **Moves itself into Applications** | Opened from the disk image or anywhere else, it offers to put itself in your Applications folder. |
-| 🚀 **Open at login** | Optional, so the radio is there every time you start your Mac (macOS 13 or later). |
+<table>
+  <tr><td>📻 <b>Lives in your menu bar</b></td><td>A small radio icon at the top of your screen. No Dock icon, no windows to manage.</td></tr>
+  <tr><td>▶️ <b>One click play and pause</b></td><td>Click the icon to start. It turns into a sound wave while music plays. Click again to pause.</td></tr>
+  <tr><td>🔴 <b>Always live</b></td><td>Press play after a pause and it jumps to what is on the stream now, not where you left off.</td></tr>
+  <tr><td>🎧 <b>Sound only</b></td><td>The video never shows, so it costs you nothing on screen.</td></tr>
+  <tr><td>🔁 <b>Reconnect</b></td><td>If the stream stalls, reconnect from the menu without quitting.</td></tr>
+  <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 music streams in a Stations menu, kept up to date from this repository.</td></tr>
+  <tr><td>🎲 <b>Surprise me</b></td><td>Picks a random station for you.</td></tr>
+  <tr><td>🔗 <b>Any 24/7 stream</b></td><td>Paste in any YouTube live music stream and the app plays that instead, and remembers it.</td></tr>
+  <tr><td>⬆️ <b>Updates itself</b></td><td>Checks for a new version once a day, and installs it with one click.</td></tr>
+  <tr><td>📂 <b>Moves itself into Applications</b></td><td>Opened from the disk image or anywhere else, it offers to put itself in your Applications folder.</td></tr>
+  <tr><td>🚀 <b>Open at login</b></td><td>Optional, so the radio is there every time you start your Mac (macOS 13 or later).</td></tr>
+</table>
 
 ## Install
 
