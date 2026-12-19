@@ -4,7 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.4.1"
+APP_VERSION="2.4.2"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
@@ -86,7 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var surpriseTries = 0
     var pendingStream: Station?      // an added stream, saved once it plays live
     var previousKey: String?
-    var lastStationsFetch: Date?
     var availableUpdate: Update?
     var isUpdating = false
     var dailyTimer: Timer?
@@ -168,11 +167,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return true
     }
 
-    /// Fetches the latest station list from GitHub, at most every six hours. Live streams
-    /// sometimes restart under a new link; the list on GitHub follows them.
+    /// Fetches the latest station list from GitHub once a week, or straight away when a station
+    /// fails to play. Live streams sometimes restart under a new link; the list on GitHub follows them.
     func refreshStations(force: Bool = false) {
-        if !force, let last = lastStationsFetch, Date().timeIntervalSince(last) < 6 * 3600 { return }
-        lastStationsFetch = Date()
+        if !force, let last = defaults.object(forKey: "stationsFetched") as? Date,
+           Date().timeIntervalSince(last) < 7 * 24 * 3600 { return }
+        defaults.set(Date(), forKey: "stationsFetched")
         var request = URLRequest(url: stationsURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         URLSession.shared.dataTask(with: request) { data, response, _ in
@@ -491,12 +491,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         var request = URLRequest(url: url)
         request.setValue("StreamFM/\(appVersion)", forHTTPHeaderField: "User-Agent")
         return request
-    }
-
-    /// Radio Browser counts a listen when an app asks for the station's address.
-    func countRadioBrowserListen(_ key: String) {
-        guard key.hasPrefix("rb-"), let url = URL(string: "https://\(radioBrowserServers[0])/json/url/\(key.dropFirst(3))") else { return }
-        URLSession.shared.dataTask(with: radioBrowserRequest(url)).resume()
     }
 
     // MARK: Updates
@@ -986,7 +980,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard player === radioPlayer, player.timeControlStatus == .playing, !isPlaying else { return }
         setPlaying(true)
         randomChoices = nil
-        countRadioBrowserListen(stationKey)
         if let added = pendingStream {
             pendingStream = nil
             let name = added.name.isEmpty ? (URL(string: added.id)?.host ?? "Internet radio") : added.name

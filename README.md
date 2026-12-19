@@ -137,7 +137,7 @@ StreamFM plays YouTube streams through YouTube's own player and does not block o
 
 StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays YouTube streams through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Internet radio plays straight through macOS's own audio player (`AVPlayer`), with no web page at all. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, Surprise Me's radio stations come from the Radio Browser directory once a week, and updates come from this repository's releases.
 
-Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed.
+Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it once a week, or straight away if a station fails to play, so when a station moves, updating that file moves everyone's app with it, no new version needed.
 
 ```
 build.sh                    builds StreamFM.app (the whole app is inside this script)
