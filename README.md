@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>A tiny menu bar app for the Mac that plays 24/7 music streams, sound only.</b><br>
+  <b>A tiny menu bar app for the Mac that plays 24/7 focus and chill music streams, sound only.</b><br>
   No window, no Dock icon, no video. One click to play, one click to pause.<br>
   No more scrambling to find which browser window is playing your music.<br>
   <sub>Made for the Claude FM live stream, which plays out of the box, but it can play any live focus or chill stream on YouTube. No YouTube account needed.</sub>
@@ -36,7 +36,7 @@
   <tr><td>🎧 <b>Sound only</b></td><td>The video never shows, so it costs you nothing on screen.</td></tr>
   <tr><td>🔁 <b>Reconnect</b></td><td>If the stream stalls, reconnect from the menu without quitting.</td></tr>
   <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 focus and chill streams, kept up to date from this repository.</td></tr>
-  <tr><td>🎲 <b>Surprise me</b></td><td>Picks a random live stream from a pool of over 30 focus and chill stations: lofi, jazz, piano, ambient, synthwave and bossa nova.</td></tr>
+  <tr><td>🎲 <b>Surprise Me</b></td><td>Picks a random live stream from a pool of over 30 focus and chill stations: lofi, jazz, piano, ambient, synthwave and bossa nova.</td></tr>
   <tr><td>⭐ <b>Favourites</b></td><td>Save any station, rename it, and shuffle between your favourites.</td></tr>
   <tr><td>🔗 <b>Add your own</b></td><td>Paste in any YouTube live stream and it joins your favourites.</td></tr>
   <tr><td>👤 <b>No YouTube login</b></td><td>No account needed. Install it and press play.</td></tr>
@@ -77,6 +77,10 @@ StreamFM only plays live streams of focus and chill music. It is a radio, not a 
 * **Shuffle Favourites** plays a random one of your favourites.
 * **Add Stream…** adds any YouTube live stream. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own) and, if you like, a name. Leave the name empty and it uses the stream's own title. Links that aren't live streams are turned away.
 
+Favourites and your own streams are saved on your Mac only.
+
+If a station can't play, StreamFM tells you and offers to surprise you with another one.
+
 <details>
 <summary><b>Each station's menu</b></summary>
 
@@ -90,18 +94,7 @@ Every station has its own little menu. So does the **Playing:** line at the top,
 | **Remove from Random Choices** | Surprise Me and Shuffle skip it from now on |
 | **Open in YouTube** | Opens the stream in your browser, and pauses StreamFM so it doesn't play twice |
 
-</details>
-
 Surprise Me always keeps at least 10 streams to choose from. Changed your mind? **Undo Removing…** brings back the last one you removed, and **Reset Random Choices** brings them all back.
-
-Favourites and your own streams are saved on your Mac only.
-
-Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed. If a station can't play, StreamFM tells you and offers to surprise you with another one.
-
-<details>
-<summary><b>Updates</b></summary>
-
-StreamFM checks GitHub for a new version once a week. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
 
 </details>
 
@@ -117,11 +110,19 @@ StreamFM checks GitHub for a new version once a week. When one is out, it asks w
 | Random favourite | Right click → **Stations** → **Shuffle Favourites** |
 | Add your own stream | Right click → **Stations** → **Add Stream…** |
 | Save, rename or skip a station | Right click → **Stations** → the station's own menu |
+| Bring back skipped stations | Right click → **Stations** → **Undo Removing…** or **Reset Random Choices** |
 | Update | Right click → **Check for Updates…** |
 | Start with your Mac | Right click → **Open at Login** |
 | Quit | Right click → **Quit StreamFM**, or ⌘Q |
 
 If YouTube ever refuses to start the stream by itself, a small player window appears after about 8 seconds. One click on its play button starts the music, and the window hides itself again.
+
+<details>
+<summary><b>Updates</b></summary>
+
+StreamFM checks GitHub for a new version once a week. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
+
+</details>
 
 <details>
 <summary><b>A note on ads</b></summary>
@@ -134,6 +135,8 @@ StreamFM plays streams through YouTube's own player and does not block or skip a
 <summary><b>How it works</b></summary>
 
 StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
+
+Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed.
 
 ```
 build.sh                    builds StreamFM.app (the whole app is inside this script)
@@ -172,5 +175,5 @@ If StreamFM keeps you company while you work, you can buy me a coffee on Ko-fi. 
 ---
 
 <p align="center">
-  <sub>An unofficial player. The streams and their music belong to their owners, and the stream is played through YouTube's own embedded player.</sub>
+  <sub>An unofficial player. The streams and their music belong to their owners, and every stream is played through YouTube's own embedded player.</sub>
 </p>
