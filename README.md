@@ -38,7 +38,7 @@
   <tr><td>📡 <b>Stations</b></td><td>Claude FM plus other well known 24/7 music streams in a Stations menu, kept up to date from this repository.</td></tr>
   <tr><td>🎲 <b>Surprise me</b></td><td>Picks a random station for you.</td></tr>
   <tr><td>🔗 <b>Any 24/7 stream</b></td><td>Paste in any YouTube live music stream and the app plays that instead, and remembers it.</td></tr>
-  <tr><td>⬆️ <b>Updates itself</b></td><td>Checks for a new version once a day, and installs it with one click.</td></tr>
+  <tr><td>⬆️ <b>Updates itself</b></td><td>Checks for a new version once a week, and installs it with one click.</td></tr>
   <tr><td>📂 <b>Moves itself into Applications</b></td><td>Opened from the disk image or anywhere else, it offers to put itself in your Applications folder.</td></tr>
   <tr><td>🚀 <b>Open at login</b></td><td>Optional, so the radio is there every time you start your Mac (macOS 13 or later).</td></tr>
 </table>
@@ -77,7 +77,7 @@ Live streams sometimes restart under a new YouTube link. The station list lives 
 
 ## Updates
 
-StreamFM checks GitHub for a new version shortly after it opens and once a day after that. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
+StreamFM checks GitHub for a new version once a week. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
 
 ## Using it
 

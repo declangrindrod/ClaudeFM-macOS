@@ -4,7 +4,7 @@
 # Needs only Apple's Command Line Tools (xcode-select --install).
 set -euo pipefail
 
-APP_VERSION="2.2.0"
+APP_VERSION="2.2.1"
 VIDEO_ID="tRsQsTMvPNg"
 APP_NAME="StreamFM"
 DEST="${1:-/Applications}"
@@ -176,6 +176,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc func installUpdateFromMenu() { if let u = availableUpdate { installUpdate(u) } }
 
+    /// Runs the automatic update check if the last one was a week or more ago.
+    func weeklyUpdateCheck() {
+        let defaults = UserDefaults.standard
+        let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+        guard Date().timeIntervalSince(last) >= 7 * 24 * 3600 else { return }
+        defaults.set(Date(), forKey: "lastUpdateCheck")
+        checkForUpdates(userInitiated: false)
+    }
+
     /// Asks GitHub for the latest release and offers it if it is newer than this copy.
     func checkForUpdates(userInitiated: Bool) {
         var request = URLRequest(url: latestReleaseURL)
@@ -339,10 +348,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         loadPlayer()
         refreshStations()
 
-        // Look for a new version shortly after launch, then once a day.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.checkForUpdates(userInitiated: false) }
+        // Look for a new version once a week: shortly after launch if a week has passed, and
+        // otherwise when the daily timer finds the week is up. Check for Updates… works at any time.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self.weeklyUpdateCheck() }
         dailyTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
-            self.checkForUpdates(userInitiated: false)
+            self.weeklyUpdateCheck()
             self.refreshStations()
         }
     }
