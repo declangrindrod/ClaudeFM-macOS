@@ -57,8 +57,6 @@
 
 If you open StreamFM straight from the disk image, or from anywhere outside Applications, it offers to move itself into Applications, reopens from there and ejects the disk image for you.
 
-Coming from the old ClaudeFM app? Install StreamFM once from the download above. The first time it opens, it brings your station and settings across and offers to move ClaudeFM to the Bin.
-
 > [!NOTE]
 > The app is not notarised by Apple, so macOS blocks it the first time you open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the StreamFM message. You only need to do this once.
 
