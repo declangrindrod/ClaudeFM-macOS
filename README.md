@@ -77,6 +77,9 @@ StreamFM only plays live streams of focus and chill music. It is a radio, not a 
 * **Shuffle Favourites** plays a random one of your favourites.
 * **Add Stream…** adds any YouTube live stream. Paste its link (`youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/live/…` all work, as does the 11 character video ID on its own) and, if you like, a name. Leave the name empty and it uses the stream's own title. Links that aren't live streams are turned away.
 
+<details>
+<summary><b>Each station's menu</b></summary>
+
 Every station has its own little menu. So does the **Playing:** line at the top, which is handy for keeping a stream that Surprise Me found:
 
 | Option | What it does |
@@ -87,15 +90,20 @@ Every station has its own little menu. So does the **Playing:** line at the top,
 | **Remove from Random Choices** | Surprise Me and Shuffle skip it from now on |
 | **Open in YouTube** | Opens the stream in your browser, and pauses StreamFM so it doesn't play twice |
 
+</details>
+
 Surprise Me always keeps at least 10 streams to choose from. Changed your mind? **Undo Removing…** brings back the last one you removed, and **Reset Random Choices** brings them all back.
 
 Favourites and your own streams are saved on your Mac only.
 
 Live streams sometimes restart under a new YouTube link. The station list lives in [`stations.json`](stations.json) in this repository, and the app fetches it every few hours, so when a station moves, updating that file moves everyone's app with it, no new version needed. If a station can't play, StreamFM tells you and offers to surprise you with another one.
 
-## Updates
+<details>
+<summary><b>Updates</b></summary>
 
 StreamFM checks GitHub for a new version once a week. When one is out, it asks whether to install it: click **Install Update** and it downloads the new version, swaps itself out in Applications and reopens a few seconds later. You can also choose **Check for Updates…** in its menu at any time, and see which version you have just below it.
+
+</details>
 
 ## Using it
 
@@ -115,11 +123,15 @@ StreamFM checks GitHub for a new version once a week. When one is out, it asks w
 
 If YouTube ever refuses to start the stream by itself, a small player window appears after about 8 seconds. One click on its play button starts the music, and the window hides itself again.
 
-### A note on ads
+<details>
+<summary><b>A note on ads</b></summary>
 
 StreamFM plays streams through YouTube's own player and does not block or skip ads. Some stations may run ads now and then, depending on the channel. Since the video is hidden, you would likely hear an ad without seeing a Skip button, so it may simply play to the end before the music carries on. An ad at the very start could occasionally bring up the small player window described above. Clicking the menu bar icon should still pause anything that is playing.
 
-## How it works
+</details>
+
+<details>
+<summary><b>How it works</b></summary>
 
 StreamFM is a single Swift file with no dependencies. It puts an `NSStatusItem` in the menu bar and plays the stream through YouTube's official embedded player, inside a `WKWebView` that stays in a hidden window. Clicks on the icon call the player's play and pause functions, and the player reports its state back so the icon always matches what you hear. While music plays, the app asks macOS not to put it to sleep (App Nap). The station list comes from `stations.json` on GitHub, and updates come from this repository's releases.
 
@@ -132,7 +144,10 @@ art/                        icon, installer background, banner and screenshot
 .github/workflows/dmg.yml   builds the DMG on a Mac and publishes a release for each version
 ```
 
-## Building it yourself
+</details>
+
+<details>
+<summary><b>Building it yourself</b></summary>
 
 You need an Apple silicon Mac with macOS 12 or later and Apple's Command Line Tools (`xcode-select --install`). From a copy of this repository:
 
@@ -143,6 +158,8 @@ bash build.sh
 The app is built into your Applications folder and opens straight away. To build it somewhere else, pass a folder, for example `bash build.sh ~/Desktop`. The version number is `APP_VERSION` at the top of `build.sh`.
 
 Every push to `main` that changes the app makes GitHub build `StreamFM.dmg` on a Mac and attach it to the release for that version. Raising `APP_VERSION` makes a new release, which everyone's app then offers to install.
+
+</details>
 
 ## Support
 
